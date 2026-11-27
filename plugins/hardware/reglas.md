@@ -26,6 +26,9 @@
 ## Fabricación
 - Las salidas de fabricación (Gerber, taladro, posiciones, BOM) se generan desde una versión con commit, y se anota esa versión.
 - Las reglas del fabricante se cargan como reglas de diseño del proyecto antes del DRC final.
+- **`/hardware:reglas`** carga en el `.kicad_dru` los mínimos de JLCPCB o PCBWay según las capas y el cobre de la placa (cada regla cita la página del fabricante y la fecha de consulta) y calcula el ancho de pista por corriente. Se usa al empezar el ruteo y cada vez que cambian las capas, el cobre o el fabricante.
+- **`/hardware:fabricar`** genera las salidas en `fabricacion/<commit>/`: exige el árbol limpio, corre ERC y DRC (con las reglas del proyecto, solo con los mínimos del fabricante y con los valores recomendados) y se detiene si hay errores. Los avisos solo se aceptan con el OK del responsable.
+- **Separación por tensión:** el arnés no trae valores. Cada proyecto los pone como reglas propias en el `.kicad_dru`, **después** del bloque del arnés, con un comentario que cite la fuente (norma, datasheet o requisito del producto). Sin fuente, se pregunta.
 
 ## Seguridad física
 - Con tensión de red, baterías de litio, supercondensadores o corrientes altas se avisa del riesgo y no se proponen pruebas sin protección (fusible, fuente con límite de corriente, aislamiento).

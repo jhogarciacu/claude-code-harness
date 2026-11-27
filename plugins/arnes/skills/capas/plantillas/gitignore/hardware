@@ -4,3 +4,5 @@ fp-info-cache
 *.kicad_prl
 _autosave-*
 ~*.lck
+# Salidas de /hardware:fabricar: se regeneran desde el commit anotado en su resumen.md
+fabricacion/

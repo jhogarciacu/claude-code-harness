@@ -12,6 +12,7 @@
 | A-06 | Plugin `software` | Pendiente | — |
 | A-07 | Plugin `ia` | Pendiente | — |
 | A-08 | Plugin `sistema` (todas las áreas + contrato entre capas) | Pendiente | — |
+| A-10 | Capa `hardware` robusta: reglas de diseño de JLCPCB y PCBWay por número de capas, ancho de pista por corriente y salidas de fabricación con un comando | Hecha, falta el merge | `./pruebas.sh` en verde (144 pruebas; 36 de `skills/fabricar`, las de integración con `kicad-cli` 10.0.8 sobre copias de los demos de KiCad). Probado con `claude -p --plugin-dir plugins/hardware` sobre una copia del demo `pic_programmer` con git: `/hardware:reglas jlcpcb` muestra 7 mínimos y 7 recomendados con su fuente y pide el OK sin escribir; `/hardware:fabricar` corre ERC y DRC, se detiene con 98 avisos (librerías de huellas que faltan en el demo y serigrafía sobre pads) y pide aceptarlos sin pasar `--aceptar-avisos`. Arreglados al simplificar: `fabricar` terminaba con un traceback si el fabricante no publica la combinación de la placa, y no usaba el cobre indicado con `reglas --cobre` (ahora lo lee del `.kicad_dru`); cada arreglo tiene su prueba, que falla si se quita el arreglo. Arreglado tras el revisor (reproducido con `kicad-cli` real): un `.kicad_pro` con la severidad de `track_width` en `warning` o `ignore` dejaba fabricar con pistas bajo el mínimo del fabricante; ahora las pasadas de mínimos y recomendados fuerzan las severidades a `error`, vacían las exclusiones del DRC del proyecto y toda violación de un mínimo bloquea. También: `--rehacer` ya no borra la salida anterior si la nueva se detiene, `reglas --cobre` se niega si contradice el stackup, `pista --clase` rechaza comillas, `resumen.md` lista los avisos aceptados y la plantilla `.gitignore` de la capa ignora `fabricacion/` (núcleo 0.5.3). Pruebas de mutación: quitar cada arreglo hace fallar su prueba, salvo contar todo `v_min` como error, que es una segunda defensa redundante con las severidades forzadas. Lint y formato: no verificados, no hay herramienta instalada. No verificado: que KiCad conserve el bloque del arnés tal cual al guardar desde Board Setup (si lo reformatea, `fabricar` diría que no corresponde; necesita la interfaz gráfica), la ruta con avisos aceptados desde el skill (sí la cubre `test_fabricar`), el skill en VSCode y que las páginas de los fabricantes sigan iguales después del 2026-11-26 |
 
 ---
 
@@ -177,6 +178,20 @@ Cada una de `firmware`, `hardware`, `software`, `ia` y `sistema` lleva:
 - `extraKnownMarketplaces` no se escribe en esta tarea, para no arriesgar que Claude Code reemplace la copia local por un clon de GitHub. Se resuelve cuando haga falta usar el arnés en otro computador.
 - El contenido completo de las listas de revisión de cada capa: va en A-03 y de A-05 a A-08.
 
+## Detalle de A-10
+(El ID A-09 queda reservado para la propuesta de estrategia de pruebas.)
+
+### Qué se construye
+1. **Reglas de diseño por fabricante y número de capas (`/hardware:reglas`):** `fabricacion.py reglas` lee las capas y el cobre del `.kicad_pcb` y escribe en el `.kicad_dru` un bloque generado con los mínimos de JLCPCB o PCBWay (ancho y separación, taladro, anillo, vías), sin tocar las reglas propias que van después. Cada valor lleva un comentario con su fuente: la fila de la página de capacidades y la fecha de consulta. Lo que la página no publica se lista como faltante.
+2. **Ancho de pista por corriente:** script que calcula el ancho para capas externas e internas según corriente, cobre y aumento de temperatura, con la fórmula tomada de un documento citado. Con `--clase`, el script imprime la regla DRC para esa clase de red; se pega en el `.kicad_dru` (después del bloque del arnés) con el OK del responsable.
+3. **Separación por tensión:** el arnés no trae valores; cada proyecto anota los suyos con su fuente.
+4. **Salidas de fabricación de la PCB (`/hardware:fabricar`):** `fabricacion.py fabricar` se niega con cambios sin commit, corre ERC y DRC (se detiene si hay violaciones) y exporta Gerber, taladro, posiciones y BOM a `fabricacion/<versión-git>/`, más el `.zip` para el fabricante. Cada opción de `kicad-cli` se confirma con `-h` en la versión instalada.
+5. **Pruebas reales** con los proyectos de demostración que trae KiCad (sin versionarlos), además de pruebas unitarias.
+
+### Fuera de alcance
+- Archivos de ensamblaje (BOM y posiciones en el formato de cada fabricante): no se pidió.
+- Valores de separación por tensión de IPC-2221.
+
 ## Decisiones propuestas (las confirmas al aprobar)
 - **D-1. Un solo repo y un solo marketplace, con un plugin por área.** Así hay una sola versión, una sola instalación y pruebas compartidas.
 - **D-2. El hook de protección de hardware se queda en `arnes` (núcleo), no en `firmware`.** Solo actúa cuando aparece una herramienta de grabación, así que en un proyecto de software no molesta. Si estuviera en `firmware`, dejaría de proteger justo en el proyecto donde alguien graba una placa "de paso". El área `firmware` aporta las reglas y la lista de revisión.
@@ -202,6 +217,11 @@ Cada una de `firmware`, `hardware`, `software`, `ia` y `sistema` lleva:
 - Revisor: detectar la rama principal con `git symbolic-ref refs/remotes/origin/HEAD`.
 - Volver a pasar el verificador si el simplificador aplicó cambios.
 - Comandos `/tarea <ID>`, `/cerrar-tarea` y `/sincronizar`.
+- **Validar los `SKILL.md` (encontrado en A-10):** `herramientas/validar.py` no revisa su frontmatter (que tengan `name` y `description`, y que `name` coincida con la carpeta). Se podría agregar, o correr `claude plugin validate` en `pruebas.sh`.
+- **YAML de los atajos de capa (encontrado en A-10):** el `description` de `plugins/arnes/skills/{firmware,hardware,ia,sistema,software}/SKILL.md` lleva un `: ` sin comillas y un parser YAML estricto lo rechaza. Claude Code lo acepta (`claude plugin validate` pasa). El arreglo es ponerlo entre comillas.
+- **`.gitignore` de proyectos ya preparados (encontrado en A-10):** los proyectos con la capa `hardware` preparados antes del núcleo 0.5.3 no tienen `fabricacion/` en su `.gitignore` (`preparar` no reescribe uno existente). `fabricar` no falla porque lo ignora igual, pero un `git add -A` versionaría las salidas. Opción: que `/arnes:capas` lo proponga como línea faltante, como hace con las secciones.
+- **Opciones de `kicad-cli` de A-05:** confirmar con `kicad-cli sch erc -h` y `kicad-cli sch export bom -h` (ya hay KiCad 10.0.8 instalado) las opciones que A-05 tomó de la documentación.
+- **Lint y formato de Python:** no hay ningún linter ni formateador instalado, así que "lint y formato en verde" no se puede verificar. Propuesta: elegir uno (por ejemplo `ruff`, que hace las dos cosas) y agregarlo a `pruebas.sh`.
 
 ## Decisiones
 
@@ -220,6 +240,15 @@ Cada una de `firmware`, `hardware`, `software`, `ia` y `sistema` lleva:
 | 2026-11-25 | `hooks/anunciar.py` es igual en todos los plugins; la copia canónica está en `nucleo` y `validar.py` comprueba que las demás coincidan | Los plugins se instalan aislados y no pueden leer archivos fuera de su carpeta |
 | 2026-11-25 | El validador solo acepta plugins con `source` local (`./…`) y versión x.y.z (con sufijo opcional) | Todos los plugins del arnés viven en este repo. Claude Code admite más formas, pero aquí no hacen falta |
 | 2026-11-25 | El punto de entrada es un solo comando, `/arnes`, que reemplaza a `/nuevo-proyecto`: muestra las capas, se marcan y se aplican, y prepara el proyecto si hace falta | El responsable quiere elegir capas desde el chat con una lista. Además, el panel `/plugin` no existe en la extensión de VSCode |
+| 2026-11-27 | A-10: las reglas del fabricante no son plantillas fijas: `fabricacion.py reglas` lee capas y cobre del `.kicad_pcb` y escribe un bloque marcado en el `.kicad_dru`, conservando las reglas propias que van después. Los datos que la página no publica se listan como faltantes | Cubre cualquier número de capas y grosor de cobre publicado, sin mantener una plantilla por combinación, y no pisa las reglas del proyecto |
+| 2026-11-27 | A-10: dos skills en la capa `hardware`: `/hardware:reglas` (reglas y ancho de pista) y `/hardware:fabricar` (salidas); comparten `skills/fabricar/fabricacion.py` | Se usan en momentos distintos del diseño. Lo eligió el responsable |
+| 2026-11-27 | A-10: `fabricacion.py fabricar` exige KiCad 10 (usa `pcb drc --refill-zones`) y no comprueba la versión: con KiCad 9, `kicad-cli` rechaza la opción y el script se detiene con su mensaje. `reglas` y `pista` no usan `kicad-cli` | Probado con `kicad-cli` 10.0.8; es la versión instalada. Reemplaza, para A-10, la decisión de usar solo opciones de 9.0 y 10.0 |
+| 2026-11-27 | A-10: `fabricacion/` no se versiona; la plantilla `.gitignore` de la capa `hardware` lo ignora | Se regenera desde el commit que anota su `resumen.md`. Lo eligió el responsable |
+| 2026-11-27 | A-10: en las pasadas de mínimos y recomendados no cuentan las severidades ni las exclusiones de DRC del proyecto | Un `warning` o `ignore` en el `.kicad_pro` dejaba pasar pistas bajo el mínimo del fabricante (encontrado por el revisor) |
+| 2026-11-27 | A-10: `--aceptar-avisos` solo con el OK explícito del responsable y queda anotado en `resumen.md` | Aceptar avisos de DRC es una decisión de diseño del responsable |
+| 2026-11-26 | A-10: las salidas de fabricación son para fabricar la PCB (Gerber, taladro, posiciones, BOM y `.zip`), sin archivos de ensamblaje | Lo eligió el responsable |
+| 2026-11-26 | A-10: plantillas de reglas de diseño para JLCPCB y PCBWay | Son los fabricantes que usa el responsable |
+| 2026-11-26 | A-10: el arnés no trae valores de separación por tensión; los pone cada proyecto con su fuente | IPC-2221 es una norma de pago y no hay copia citable. Lo decidió el responsable |
 | 2026-11-26 | La capa `hardware` pide **confirmación**, sin bloquear, antes de editar con Edit, Write o MultiEdit `.kicad_sch`, `.kicad_pcb`, `.kicad_sym`, `.kicad_mod`, `.kicad_pro`, Gerber (también extensiones Protel), taladro, posiciones (`.pos`) y la carpeta `*-backups/` del proyecto. `.kicad_dru`, `fp-lib-table` y `sym-lib-table` quedan libres | Editar el texto de KiCad puede romper UUIDs o la sincronía esquemático-PCB, pero a veces el responsable lo pide. Las reglas de diseño y las tablas de librerías sí se escriben a mano. Lo aprobó el responsable |
 | 2026-11-26 | Los comandos de `kicad-cli` de la capa `hardware` usan solo opciones presentes en KiCad 9.0 y 10.0; `--refill-zones` y `--save-board` se mencionan como exclusivas de la 10 | `kicad-cli` no está instalado aquí; se tomaron de la documentación oficial de las dos versiones |
 | 2026-11-26 | La capa `firmware` pide **confirmación**, sin bloquear, antes de editar archivos generados: `sdkconfig`, `.ioc`, `*.pb.c`/`*.pb.h`, `managed_components/`, HAL/CMSIS y carpetas de build. En archivos de CubeMX solo pregunta si la edición sale de los bloques `USER CODE` | Editar a mano un generado se pierde al regenerar, pero a veces es legítimo. Lo aprobó el responsable |

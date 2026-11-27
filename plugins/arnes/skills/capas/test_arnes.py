@@ -183,6 +183,13 @@ class PruebasPreparar(Base):
         self.assertIn("*.safetensors", gitignore)
         self.assertNotIn("*.kicad_prl", gitignore)
 
+    def test_gitignore_de_hardware(self):
+        arnes.preparar(self.proyecto, ["hardware"], "placa", "Una placa.")
+        with open(os.path.join(self.proyecto, ".gitignore"), encoding="utf-8") as f:
+            gitignore = f.read().splitlines()
+        self.assertIn("*.kicad_prl", gitignore)
+        self.assertIn("fabricacion/", gitignore)  # salidas de /hardware:fabricar
+
     def test_no_sobrescribe(self):
         with open(os.path.join(self.proyecto, "CLAUDE.md"), "w", encoding="utf-8") as f:
             f.write("# Mío\n")

@@ -4,9 +4,9 @@ Arnés de trabajo propio para Claude Code. Tiene un **núcleo** que se instala u
 
 | Plugin | Estado | Qué trae |
 |---|---|---|
-| `arnes` (el núcleo) | ✅ 0.5.2 | Comandos `/arnes:capas` y atajos por capa, agentes verificador, simplificador y revisor, protección de hardware al grabar firmware y anuncio "Arnés activo" |
+| `arnes` (el núcleo) | ✅ 0.5.3 | Comandos `/arnes:capas` y atajos por capa, agentes verificador, simplificador y revisor, protección de hardware al grabar firmware y anuncio "Arnés activo" |
 | `firmware` | ✅ 0.2.0 | Reglas y lista de revisión de firmware: datasheet, grabación segura, archivos generados, código sensible y verificación según la herramienta (ESP-IDF, PlatformIO, Zephyr, CMake/Make). Pide confirmación antes de editar archivos generados (`sdkconfig`, `.ioc`, `*.pb.c`, HAL, build) y, en CubeMX, solo fuera de `USER CODE` |
-| `hardware` | ✅ 0.2.0 | Reglas y lista de revisión de hardware: límites eléctricos y huellas con fuente, ERC/DRC y BOM con `kicad-cli`, fabricación y seguridad física. Pide confirmación antes de editar a mano archivos de KiCad (`.kicad_sch`, `.kicad_pcb`, librerías, `.kicad_pro`) y salidas de fabricación |
+| `hardware` | ✅ 0.3.0 | Reglas y lista de revisión de hardware: límites eléctricos y huellas con fuente, ERC/DRC y BOM con `kicad-cli`, fabricación y seguridad física. Comandos `/hardware:reglas` (reglas de JLCPCB y PCBWay en el `.kicad_dru` y ancho de pista por corriente) y `/hardware:fabricar` (Gerber, taladro, posiciones, BOM y `.zip` desde un commit, con ERC y DRC antes). Pide confirmación antes de editar a mano archivos de KiCad (`.kicad_sch`, `.kicad_pcb`, librerías, `.kicad_pro`) y salidas de fabricación |
 | `software` | 🟡 esqueleto 0.1.0 (A-06) | Optimización con medición, benchmarks y portabilidad |
 | `ia` | 🟡 esqueleto 0.1.0 (A-07) | Seguridad MCP, evals, datasets y costos |
 | `sistema` | 🟡 esqueleto 0.1.0 (A-08) | Proyecto completo: activa las cuatro capas y agrega el contrato entre capas |
@@ -43,6 +43,13 @@ Abre la carpeta del proyecto con Claude Code (`code .` o `claude`), **acepta que
 - **Abre una conversación nueva** para que las capas carguen y pregunta "¿qué arnés está activo?".
 - No trabajan en tu carpeta personal, en `/` ni en el repo del arnés, porque ahí un cambio afectaría a todos los proyectos.
 - *Probado en la terminal (`claude -p`) y en VSCode, incluido el selector de `/arnes:capas`.*
+
+Con la capa `hardware` activa, en un proyecto de KiCad hay dos comandos más. `/hardware:fabricar` necesita `kicad-cli` 10:
+
+| Comando | Qué hace |
+|---|---|
+| `/hardware:reglas` | Carga en el `.kicad_dru` las reglas mínimas de JLCPCB o PCBWay según las capas y el cobre de la placa, y calcula el ancho de pista por corriente |
+| `/hardware:fabricar` | Con el árbol de git limpio, corre ERC y DRC y genera Gerber, taladro, posiciones, BOM y `.zip` en `fabricacion/<commit>/` |
 
 Las capas quedan anotadas en el `.claude/settings.json` del proyecto, que se versiona con él. Con el marketplace agregado desde la carpeta local, anotarlas basta para que carguen. Para cambiarlas o quitarlas, usa `/arnes:capas`.
 
