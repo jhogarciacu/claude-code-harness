@@ -18,7 +18,7 @@ Estas reglas aplican en cualquier proyecto. **Si el `CLAUDE.md` del proyecto dic
 
 ## Calidad
 - Lógica nueva con **pruebas automáticas**. Antes de dar algo por terminado: pruebas, lint y formato en verde.
-- Al cerrar una tarea, usar los agentes del arnés: **verificador** → **simplificador** → **revisor**.
+- Al cerrar una tarea, usar los agentes del arnés: **probador** → **verificador** → **simplificador** → **revisor**.
 - **Reportar con honestidad:** decir qué se verificó, cómo, y qué no se pudo verificar (por ejemplo, sin hardware o sin SDK). Nunca decir que algo funciona sin haberlo ejecutado.
 - No "corregir a ciegas" algo que depende del mundo físico o de una decisión del responsable. Preguntar.
 - Los archivos generados no se editan a mano: se cambia su fuente y se regeneran.

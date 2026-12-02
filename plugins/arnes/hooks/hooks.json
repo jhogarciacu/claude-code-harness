@@ -1,5 +1,5 @@
 {
-  "description": "Núcleo del arnés: anuncia el arnés al empezar la sesión y protege el hardware (pide confirmación antes de grabar o borrar firmware y bloquea eFuses, fuses, lock bits, option bytes y OTP).",
+  "description": "Núcleo del arnés: anuncia el arnés y carga el Norte del proyecto (o ofrece /arnes:iniciar si falta) al empezar la sesión, y protege el hardware (pide confirmación antes de grabar o borrar firmware y bloquea eFuses, fuses, lock bits, option bytes y OTP).",
   "hooks": {
     "SessionStart": [
       {
@@ -8,6 +8,11 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/anunciar.py\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/contexto.py\"",
             "timeout": 10
           }
         ]

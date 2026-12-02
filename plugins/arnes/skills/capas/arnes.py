@@ -13,6 +13,11 @@ Subcomandos (todos aceptan --proyecto DIR; por defecto, la carpeta actual):
   completar CAPA [CAPA ...]  Agrega al final de CLAUDE.md y .gitignore existentes solo
                              las secciones y líneas que les faltan (usar con el OK del usuario).
   seccion CAPA               Imprime la sección de CLAUDE.md de una capa.
+  iniciar --datos BORRADOR.json [--escribir]
+                             Esqueleto del proyecto (Docs/, CLAUDE.md, .gitignore) lleno con el
+                             borrador de /arnes:iniciar (ver esqueleto.py). Sin --escribir solo valida
+                             y muestra qué se crearía y qué queda pendiente. Con --escribir lo crea,
+                             sin sobrescribir nada, y activa las capas del borrador (conserva las que ya había).
 
 Las capas se pueden separar con espacios o con comas.
 
@@ -37,6 +42,10 @@ import stat
 import string
 import sys
 import tempfile
+from datetime import date
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import esqueleto  # noqa: E402
 
 MARKETPLACE = "claude-code-harness"
 NUCLEO = "arnes"  # el plugin del núcleo; no es una capa
@@ -44,7 +53,7 @@ SISTEMA = "sistema"
 NINGUNA = "ninguna"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PLANTILLAS = os.path.join(AQUI, "plantillas")
-DOCS = ("vision.md", "requisitos.md", "plan.md", "decisiones.md")
+DOCS = ("contexto.md", "requisitos.md", "plan.md", "pruebas.md", "decisiones.md")
 CONOCIDOS = os.path.expanduser("~/.claude/plugins/known_marketplaces.json")
 NO_REGISTRADO = f"el marketplace {MARKETPLACE} no está registrado en este computador"
 
@@ -256,8 +265,39 @@ def faltantes(proyecto: str, capas: list[str]) -> tuple[list[str], list[str]]:
     return secciones, lineas
 
 
+def _texto_capas(capas: list[str]) -> str:
+    return _lista(capas) if capas else "solo el núcleo"
+
+
+def _llenar(*partes: str, valores: dict[str, str]) -> str:
+    return string.Template(_leer_plantilla(*partes)).safe_substitute(valores)
+
+
 def preparar(proyecto: str, capas: list[str], nombre: str, descripcion: str) -> dict[str, list[str]]:
-    """Crea lo que falta. Devuelve {"creados": [...], "existentes": [...], "faltan": [...]}."""
+    """Crea lo que falta, por llenar. Devuelve {"creados": [...], "existentes": [...], "faltan": [...]}."""
+    return _crear_esqueleto(proyecto, capas, esqueleto.valores_por_defecto(nombre, descripcion, _texto_capas(capas)))
+
+
+def iniciar(proyecto: str, borrador: dict, capas: list[str], hoy: str | None = None,
+            escribir: bool = False) -> dict[str, list[str]]:
+    """Esqueleto lleno con un borrador ya validado. Sin `escribir`, informa qué se crearía y no toca nada.
+    Devuelve el informe de `_crear_esqueleto` más "avisos"."""
+    valores = esqueleto.valores_de_borrador(
+        borrador, _texto_capas(capas), lambda nombre, v: _llenar("fragmentos", nombre, valores=v),
+        hoy or date.today().isoformat())
+    informe = _crear_esqueleto(proyecto, capas, valores, escribir=escribir)
+    informe["avisos"] = []
+    if os.path.isfile(os.path.join(proyecto, "Docs", "vision.md")):
+        informe["avisos"].append("Docs/vision.md existe (esqueleto anterior): su contenido va ahora en Docs/contexto.md. "
+                                 "Revísalo, pasa lo que sirva y bórralo cuando el responsable lo diga")
+    if "Docs/contexto.md" in informe["existentes"]:
+        informe["avisos"].append("Docs/contexto.md ya existía y no se tocó: el borrador no quedó escrito ahí. "
+                                 "Compáralo con el borrador y propone los cambios al responsable")
+    return informe
+
+
+def _crear_esqueleto(proyecto: str, capas: list[str], valores: dict[str, str],
+                     escribir: bool = True) -> dict[str, list[str]]:
     docs = os.path.join(proyecto, "Docs")
     if os.path.exists(docs) and not os.path.isdir(docs):
         raise ErrorArnes(f"{docs} existe pero no es una carpeta; no se creó nada")
@@ -268,6 +308,9 @@ def preparar(proyecto: str, capas: list[str], nombre: str, descripcion: str) -> 
         if os.path.exists(ruta):
             informe["existentes"].append(relativa)
             return
+        if not escribir:
+            informe["creados"].append(relativa)
+            return
         try:
             os.makedirs(os.path.dirname(ruta), exist_ok=True)
             with open(ruta, "x", encoding="utf-8") as f:  # "x": falla si apareció entretanto
@@ -277,12 +320,11 @@ def preparar(proyecto: str, capas: list[str], nombre: str, descripcion: str) -> 
             raise ErrorArnes(f"no se pudo crear {relativa} ({error.strerror}). Ya se había creado: {hechos}") from None
         informe["creados"].append(relativa)
 
-    valores = {"nombre": nombre, "descripcion": descripcion, "capas": _lista(capas) if capas else "solo el núcleo"}
     secciones = "\n".join(seccion(c) for c in capas)
-    claude = string.Template(_leer_plantilla("CLAUDE.plantilla.md")).safe_substitute(valores)
+    claude = _llenar("CLAUDE.plantilla.md", valores=valores)
     crear("CLAUDE.md", claude.rstrip() + "\n" + ("\n" + secciones if secciones else ""))
     for doc in DOCS:
-        crear(os.path.join("Docs", doc), string.Template(_leer_plantilla("docs", doc)).safe_substitute(valores))
+        crear(os.path.join("Docs", doc), _llenar("docs", doc, valores=valores))
     crear(".gitignore", "\n".join(lineas_gitignore(capas)) + "\n")
 
     secciones_faltan, lineas_faltan = faltantes(proyecto, capas)
@@ -333,8 +375,51 @@ def _imprimir_estado(proyecto: str, raiz: str) -> None:
             f"en esta carpeta: claude plugin install <capa>@{MARKETPLACE} --scope project"
         )
     faltan = [f for f in ("CLAUDE.md", ".gitignore", "Docs") if not os.path.exists(os.path.join(proyecto, f))]
+    if "Docs" not in faltan and not os.path.exists(os.path.join(proyecto, "Docs", "contexto.md")):
+        faltan.append("Docs/contexto.md")
     if faltan:
         print("Faltan en el proyecto: " + ", ".join(faltan))
+    if "Docs" in faltan or "Docs/contexto.md" in faltan:
+        print("Sin esqueleto de proyecto: ofrece /arnes:iniciar (arranque guiado) antes que las plantillas vacías.")
+
+
+def leer_borrador(ruta: str) -> tuple[dict, list[str]]:
+    try:
+        with open(ruta, encoding="utf-8") as f:
+            datos = json.load(f)
+    except json.JSONDecodeError as error:
+        raise ErrorArnes(f"{ruta} no es JSON válido (línea {error.lineno}): {error.msg}") from None
+    except UnicodeDecodeError:
+        raise ErrorArnes(f"{ruta} no está en UTF-8") from None
+    try:
+        return esqueleto.validar(datos)
+    except esqueleto.BorradorInvalido as error:
+        raise ErrorArnes(str(error)) from None
+
+
+def _orden_iniciar(proyecto: str, ruta: str, escribir: bool, disponibles: dict[str, str]) -> None:
+    borrador, pendientes = leer_borrador(ruta)
+    pedidas = expandir(borrador.get("capas") or [NINGUNA], disponibles)
+    # Las mismas capas en el simulacro y al escribir: las que ya estaban más las del borrador.
+    todas = capas_activas(leer_settings(proyecto), disponibles) + pedidas
+    capas = expandir(todas, disponibles) if todas else []
+    informe = iniciar(proyecto, borrador, capas, escribir=escribir)
+    cambio = False
+    if escribir and pedidas:  # después del esqueleto: si crearlo falla, las capas no quedan a medias
+        capas, cambio = agregar(proyecto, pedidas, disponibles)
+    print(f"Proyecto: {borrador['nombre']} ({esqueleto.TIPOS[borrador['tipo']].lower()}). Capas: {_texto_capas(capas)}")
+    creado = "Creado" if escribir else "Se crearía"
+    for etiqueta, clave in ((creado, "creados"), ("Ya existía (no se tocó)", "existentes"), ("Falta", "faltan")):
+        for item in informe[clave]:
+            print(f"{etiqueta}: {item}")
+    for item in pendientes:
+        print(f"Pendiente (quedó «...»): {item}")
+    for aviso in informe["avisos"]:
+        print(f"Aviso: {aviso}")
+    if not escribir:
+        print("No se escribió nada. Con el OK del responsable, repite con --escribir.")
+    elif cambio:
+        print("✓ Capas activas: " + _lista(capas) + ". Abre una conversación nueva para que carguen.")
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -349,6 +434,9 @@ def main(argv: list[str] | None = None) -> int:
     p_preparar.add_argument("--nombre")
     p_preparar.add_argument("--descripcion", default="Descripción pendiente.")
     sub.add_parser("seccion").add_argument("capa")
+    p_iniciar = sub.add_parser("iniciar")
+    p_iniciar.add_argument("--datos", required=True, help="borrador JSON (ver esqueleto.py)")
+    p_iniciar.add_argument("--escribir", action="store_true", help="crear los archivos (sin esto, solo muestra)")
     args = parser.parse_args(argv)
     proyecto = os.path.abspath(args.proyecto)
 
@@ -387,6 +475,8 @@ def main(argv: list[str] | None = None) -> int:
             for etiqueta, clave in (("Creado", "creados"), ("Ya existía (no se tocó)", "existentes"), ("Falta", "faltan")):
                 for item in informe[clave]:
                     print(f"{etiqueta}: {item}")
+        elif args.orden == "iniciar":
+            _orden_iniciar(proyecto, args.datos, args.escribir, disponibles)
         elif args.orden == "completar":
             agregado = completar(proyecto, expandir(args.capas, disponibles))
             for item in agregado:

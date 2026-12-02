@@ -8,7 +8,7 @@
     {
       "name": "arnes",
       "source": "./plugins/arnes",
-      "description": "Siempre instalado: /arnes:capas y atajos por capa, agentes verificador, simplificador y revisor, y protección de hardware al grabar firmware."
+      "description": "Siempre instalado: arranque guiado /arnes:iniciar, /arnes:capas y atajos por capa, agentes probador, verificador, simplificador y revisor, y protección de hardware al grabar firmware."
     },
     {
       "name": "firmware",

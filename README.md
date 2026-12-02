@@ -4,9 +4,9 @@ Arnés de trabajo propio para Claude Code. Tiene un **núcleo** que se instala u
 
 | Plugin | Estado | Qué trae |
 |---|---|---|
-| `arnes` (el núcleo) | ✅ 0.5.0 | Comandos `/arnes:capas` y atajos por capa, agentes verificador, simplificador y revisor, protección de hardware al grabar firmware y anuncio "Arnés activo" |
-| `firmware` | 🟡 esqueleto 0.1.0 (se completa en A-03) | Reglas de firmware: datasheet, grabación segura, archivos generados |
-| `hardware` | 🟡 esqueleto 0.1.0 (A-05) | KiCad: ERC/DRC, BOM y límites eléctricos |
+| `arnes` (el núcleo) | ✅ 0.6.0 | Arranque guiado `/arnes:iniciar` (esqueleto de proyecto con contexto, requisitos, plan y pruebas) y Norte del proyecto al abrir cada sesión; comandos `/arnes:capas` y atajos por capa; agentes probador, verificador, simplificador y revisor; protección de hardware al grabar firmware y anuncio "Arnés activo" |
+| `firmware` | ✅ 0.2.0 | Reglas y lista de revisión de firmware: datasheet, grabación segura, archivos generados, código sensible y verificación según la herramienta (ESP-IDF, PlatformIO, Zephyr, CMake/Make). Pide confirmación antes de editar archivos generados (`sdkconfig`, `.ioc`, `*.pb.c`, HAL, build) y, en CubeMX, solo fuera de `USER CODE` |
+| `hardware` | ✅ 0.3.0 | Reglas y lista de revisión de hardware: límites eléctricos y huellas con fuente, ERC/DRC y BOM con `kicad-cli`, fabricación y seguridad física. Comandos `/hardware:reglas` (reglas de JLCPCB y PCBWay en el `.kicad_dru` y ancho de pista por corriente) y `/hardware:fabricar` (Gerber, taladro, posiciones, BOM y `.zip` desde un commit, con ERC y DRC antes). Pide confirmación antes de editar a mano archivos de KiCad (`.kicad_sch`, `.kicad_pcb`, librerías, `.kicad_pro`) y salidas de fabricación |
 | `software` | 🟡 esqueleto 0.1.0 (A-06) | Optimización con medición, benchmarks y portabilidad |
 | `ia` | 🟡 esqueleto 0.1.0 (A-07) | Seguridad MCP, evals, datasets y costos |
 | `sistema` | 🟡 esqueleto 0.1.0 (A-08) | Proyecto completo: activa las cuatro capas y agrega el contrato entre capas |
@@ -26,11 +26,32 @@ claude plugin list                                    # arnes@claude-code-harnes
 ```
 El núcleo queda activo en **todos** los proyectos, tanto en la terminal como en VSCode. Los comandos `claude plugin …` se escriben en bash: la extensión de VSCode no tiene el panel `/plugin`.
 
+## Arrancar un proyecto: `/arnes:iniciar`
+Todo proyecto, de cliente, producto o propio, arranca con el mismo esqueleto, use las capas que use:
+
+| Archivo | Qué es |
+|---|---|
+| `Docs/contexto.md` | **El corazón del proyecto.** Empieza con el **Norte**: qué es, para quién, qué problema resuelve, qué **no** es y cuándo sale bien. Después: problema, usuarios, valor, alcance (entra y no entra), restricciones, criterios de éxito y principios. En proyectos de cliente agrega la sección Cliente (con roles, sin datos personales); en productos, Producto y mercado |
+| `Docs/requisitos.md` | R-01…, con tipo, prioridad, origen y cómo se verifica |
+| `Docs/plan.md` | Fases con su hito y tareas que citan su requisito |
+| `Docs/pruebas.md` | Niveles, comandos, convenciones y la tabla requisito → prueba |
+| `Docs/decisiones.md` | Decisiones con fecha y motivo |
+| `CLAUDE.md` y `.gitignore` | Reglas propias, comandos y definición de terminado, más las secciones de cada capa activa |
+
+`/arnes:iniciar` pregunta si lo tienes claro:
+- **Lo tengo claro:** lo cuentas a tu manera, Claude lo ordena y pregunta solo lo que falta.
+- **No lo tengo claro:** Claude te ayuda a definirlo por etapas (problema, usuario, valor, alcance, restricciones, éxito).
+
+En los dos caminos recomienda capas y muestra el borrador. Solo con tu OK, `arnes.py iniciar` crea los archivos. **Nunca sobrescribe:** en un proyecto que ya tiene algo, solo crea lo que falta y lo dice.
+
+**El Norte en cada sesión:** al abrir Claude Code, el núcleo le pasa a Claude el Norte del proyecto y le recuerda que toda tarea debe servir a un requisito; si no, la anota como propuesta. Si el proyecto no tiene `Docs/contexto.md`, Claude te ofrece `/arnes:iniciar` una vez (puedes decir que no). No actúa en tu carpeta personal, en `/` ni en el repo del arnés.
+
 ## Elegir las capas de un proyecto: `/arnes:…`
 Abre la carpeta del proyecto con Claude Code (`code .` o `claude`), **acepta que confías en ella** y escribe `/arnes` en el chat. Aparecen estos comandos:
 
 | Comando | Qué hace |
 |---|---|
+| `/arnes:iniciar` | **Arranque guiado** del proyecto: Norte, alcance, requisitos, capas y esqueleto (ver arriba) |
 | `/arnes:capas` | **Menú.** Muestra las capas activas y pregunta qué quieres: proyecto completo, elegir capas (marcas varias), quitarlas todas o dejarlo como está |
 | `/arnes:firmware` | Activa la capa firmware, sin quitar las demás |
 | `/arnes:hardware` | Activa la capa hardware |
@@ -39,20 +60,28 @@ Abre la carpeta del proyecto con Claude Code (`code .` o `claude`), **acepta que
 | `/arnes:sistema` | Activa el proyecto completo: las cinco capas |
 
 - Para **quitar** capas, usa `/arnes:capas`. También acepta todo de una vez: `/arnes:capas firmware software` o `/arnes:capas ninguna`.
-- Si faltan `CLAUDE.md`, `Docs/` o `.gitignore`, cualquiera de los comandos te ofrece crearlos desde las plantillas. **Nunca sobrescribe**: de lo que ya existe, te propone lo que falta y espera tu OK.
+- Si el proyecto no tiene esqueleto, cualquiera de los comandos te ofrece `/arnes:iniciar` o, si prefieres, las plantillas vacías. **Nunca sobrescribe**: de lo que ya existe, te propone lo que falta y espera tu OK.
 - **Abre una conversación nueva** para que las capas carguen y pregunta "¿qué arnés está activo?".
 - No trabajan en tu carpeta personal, en `/` ni en el repo del arnés, porque ahí un cambio afectaría a todos los proyectos.
 - *Probado en la terminal (`claude -p`) y en VSCode, incluido el selector de `/arnes:capas`.*
+
+Con la capa `hardware` activa, en un proyecto de KiCad hay dos comandos más. `/hardware:fabricar` necesita `kicad-cli` 10:
+
+| Comando | Qué hace |
+|---|---|
+| `/hardware:reglas` | Carga en el `.kicad_dru` las reglas mínimas de JLCPCB o PCBWay según las capas y el cobre de la placa, y calcula el ancho de pista por corriente |
+| `/hardware:fabricar` | Con el árbol de git limpio, corre ERC y DRC y genera Gerber, taladro, posiciones, BOM y `.zip` en `fabricacion/<commit>/` |
 
 Las capas quedan anotadas en el `.claude/settings.json` del proyecto, que se versiona con él. Con el marketplace agregado desde la carpeta local, anotarlas basta para que carguen. Para cambiarlas o quitarlas, usa `/arnes:capas`.
 
 ## Uso de los agentes
 Pídelos en lenguaje natural o con `@`:
 - "usa el **verificador** antes de cerrar la tarea"
+- "que el **probador** escriba las pruebas de la tarea" (las diseña desde los requisitos, comprueba que fallen si se quita lo que prueban y actualiza la tabla requisito → prueba)
 - "pásale el **simplificador** a la rama" (o "...y aplica los cambios")
 - "que el **revisor** revise la rama antes del PR"
 
-Orden recomendado al cerrar una tarea: **verificador → simplificador → revisor**.
+Orden recomendado al cerrar una tarea: **probador → verificador → simplificador → revisor**. El revisor también revisa que la tarea cite un requisito y que el cambio no se salga del alcance ni del Norte.
 
 ## Hook de protección de hardware
 Viene con el núcleo (plugin `arnes`), así que protege en **todos** los proyectos (decisión D-2); no hay que configurar nada. Requiere `python3` (solo biblioteca estándar).
