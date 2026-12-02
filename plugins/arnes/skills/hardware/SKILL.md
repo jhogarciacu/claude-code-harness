@@ -10,7 +10,7 @@ Responde siempre en español. `ARNES` significa `python3 "<carpeta de este skill
 **Todo cambio pasa por `arnes.py`.** No edites a mano `.claude/settings.json`, `CLAUDE.md` ni `.gitignore`. Si `arnes.py` termina con error (`✗`), muestra el mensaje tal cual y **detente**.
 
 1. Ejecuta `ARNES agregar hardware` y muestra el resultado en una línea. Conserva las capas que ya estaban activas.
-2. Ejecuta `ARNES estado`. Si dice que faltan `CLAUDE.md`, `Docs` o `.gitignore`, pregunta si se crean desde las plantillas del arnés. Con el OK, pide en una línea el nombre y una descripción corta del proyecto (si no da nombre, omite `--nombre`) y ejecuta `ARNES preparar <capas activas> --nombre "<nombre>" --descripcion "<descripción>"`.
+2. Ejecuta `ARNES estado`. Si dice **"Sin esqueleto de proyecto"**, ofrece primero el arranque guiado `/arnes:iniciar` (recomendado: si acepta, sigue el skill hermano `iniciar` desde su paso 1 y termina aquí) o, si prefiere, las plantillas vacías. Si faltan `CLAUDE.md`, `Docs` o `.gitignore` y no eligió el arranque guiado, pregunta si se crean desde las plantillas del arnés. Con el OK, pide en una línea el nombre y una descripción corta del proyecto (si no da nombre, omite `--nombre`) y ejecuta `ARNES preparar <capas activas> --nombre "<nombre>" --descripcion "<descripción>"`.
    - Si `preparar` informa líneas "Falta:" (secciones o líneas que les faltan a archivos que ya existían), muéstralas y pregunta si se agregan. Solo con el OK ejecuta `ARNES completar <capas activas>`.
 3. Cierre en dos o tres líneas: capas activas ahora, archivos creados si los hay y, si hubo cambio de capas, **"Abre una conversación nueva para que las capas carguen."**
 

@@ -3,6 +3,7 @@
 import io
 import json
 import os
+import string
 import shutil
 import sys
 import tempfile
@@ -13,6 +14,7 @@ from unittest import mock
 sys.path.insert(0, os.path.dirname(__file__))
 
 import arnes  # noqa: E402
+import esqueleto  # noqa: E402
 
 DISPONIBLES = {"firmware": "f", "hardware": "h", "software": "s", "ia": "i", "sistema": "todo"}
 REPO = os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))))
@@ -183,6 +185,52 @@ class PruebasPreparar(Base):
         self.assertIn("*.safetensors", gitignore)
         self.assertNotIn("*.kicad_prl", gitignore)
 
+    def test_esqueleto(self):
+        arnes.preparar(self.proyecto, [], "tienda", "Una tienda en línea para artesanos.")
+        docs = os.path.join(self.proyecto, "Docs")
+        self.assertEqual(sorted(os.listdir(docs)), sorted(arnes.DOCS))
+        self.assertNotIn("vision.md", arnes.DOCS)  # la reemplaza contexto.md
+        textos = {}
+        for doc in arnes.DOCS:
+            with open(os.path.join(docs, doc), encoding="utf-8") as f:
+                textos[doc] = f.read()
+            self.assertNotIn("$", textos[doc], doc)  # no quedan marcadores sin reemplazar
+            self.assertIn("tienda", textos[doc].splitlines()[0], doc)
+        contexto = textos["contexto.md"]
+        # El bloque Norte va primero (lo lee el hook de inicio) y lleva la descripción.
+        self.assertLess(contexto.index("## Norte"), contexto.index("## Problema"))
+        self.assertIn("- **Qué es:** Una tienda en línea para artesanos.", contexto)
+        self.assertIn("**Qué NO es:**", contexto)
+        self.assertIn("### No entra", contexto)
+        self.assertNotIn("## Cliente", contexto)  # solo en proyectos de cliente
+        self.assertIn("| ID | Tarea | Fase | Requisito |", textos["plan.md"])
+        self.assertIn("## Requisito → prueba", textos["pruebas.md"])
+        self.assertIn("solo el núcleo", textos["plan.md"])
+        with open(os.path.join(self.proyecto, "CLAUDE.md"), encoding="utf-8") as f:
+            claude = f.read()
+        self.assertIn("## Contexto del proyecto", claude)
+        self.assertIn("Docs/contexto.md", claude)
+        self.assertIn("Docs/pruebas.md", claude)
+
+    def test_plantillas_solo_usan_marcadores_conocidos(self):
+        # Los fragmentos de cliente y producto se prueban llenos en test_esqueleto.py.
+        conocidos = set(esqueleto.valores_por_defecto("n", "d", "c"))
+        for carpeta in (os.path.join(arnes.PLANTILLAS, "docs"), arnes.PLANTILLAS):
+            for archivo in [a for a in os.listdir(carpeta) if a.endswith(".md")]:
+                with open(os.path.join(carpeta, archivo), encoding="utf-8") as f:
+                    texto = f.read()
+                with self.subTest(archivo=archivo):
+                    usados = {m.group("named") or m.group("braced") for m in string.Template.pattern.finditer(texto)
+                              if m.group("named") or m.group("braced")}
+                    self.assertLessEqual(usados, conocidos)
+
+    def test_fragmento_de_cliente(self):
+        with open(os.path.join(arnes.PLANTILLAS, "fragmentos", "contexto-cliente.md"), encoding="utf-8") as f:
+            cliente = f.read()
+        self.assertTrue(cliente.startswith("## Cliente"))
+        for parte in ("Alcance contratado", "### Entregables", "### Criterios de aceptación", "(rol)"):
+            self.assertIn(parte, cliente)
+
     def test_gitignore_de_hardware(self):
         arnes.preparar(self.proyecto, ["hardware"], "placa", "Una placa.")
         with open(os.path.join(self.proyecto, ".gitignore"), encoding="utf-8") as f:
@@ -326,6 +374,15 @@ class PruebasCLI(Base):
         self.assertIn("● firmware", salida)
         self.assertIn("○ hardware", salida)
         self.assertNotIn("Faltan en el proyecto", salida)
+        self.assertNotIn("/arnes:iniciar", salida)
+
+    def test_estado_sin_contexto_remite_a_iniciar(self):
+        _, salida, _ = self.correr("estado")
+        self.assertIn("/arnes:iniciar", salida)
+        os.makedirs(os.path.join(self.proyecto, "Docs"))  # Docs del esqueleto anterior, sin contexto.md
+        _, salida, _ = self.correr("estado")
+        self.assertIn("Faltan en el proyecto: CLAUDE.md, .gitignore, Docs/contexto.md", salida)
+        self.assertIn("/arnes:iniciar", salida)
 
     def test_error_sin_traceback(self):
         codigo, _, errores = self.correr("aplicar", "fpga")

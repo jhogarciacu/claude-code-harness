@@ -35,7 +35,12 @@ Si no marca ninguna, no ejecutes nada: pregunta si quería quitar todas las capa
 Muestra el resultado.
 
 ## 5. Preparar el proyecto (solo si faltan piezas)
-Si `estado` dijo que faltan `CLAUDE.md`, `Docs` o `.gitignore`, pregunta si se crean desde las plantillas del arnés. Si dice que sí, pide en una línea el nombre y una descripción corta del proyecto y ejecuta:
+Si `estado` dice **"Sin esqueleto de proyecto"**, pregunta (selección única) cómo seguir:
+- **Arranque guiado (/arnes:iniciar)** (recomendado): define con el usuario el Norte, el alcance y los requisitos, y crea el esqueleto lleno. Si lo elige, sigue el skill `iniciar` del arnés (la carpeta hermana `iniciar`) desde su paso 1.
+- **Plantillas vacías**: crea los archivos por llenar, como se explica abajo.
+- **Nada por ahora.**
+
+Si falta solo `CLAUDE.md` o `.gitignore`, o si eligió "Plantillas vacías", pregunta si se crean desde las plantillas del arnés. Si dice que sí, pide en una línea el nombre y una descripción corta del proyecto y ejecuta:
 
 `ARNES preparar <capas activas> --nombre "<nombre>" --descripcion "<descripción>"`
 
