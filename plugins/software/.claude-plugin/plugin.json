@@ -1,7 +1,7 @@
 {
   "name": "software",
-  "version": "0.1.0",
-  "description": "Capa software: optimización con medición, benchmarks y portabilidad.",
+  "version": "0.2.0",
+  "description": "Capa software: bases de datos y migraciones, despliegue, secretos, procesos de empresa, optimización con medición y portabilidad.",
   "author": {
     "name": "jhogarciacu"
   },

@@ -1,0 +1,633 @@
+# Tareas: claude-code-harness
+
+<!-- Todas las tareas en un solo archivo: qué se construye, verificación prevista y cierre. El índice con estado y
+     requisito está en Docs/plan.md. Orden: lo siguiente arriba, lo que depende del piloto en medio y lo hecho abajo.
+     Cada tarea tiene un ancla fija (#a-01, #s-1) para enlazarla. Una tarea nueva se agrega en su grupo. -->
+
+- **Siguiente:** [S-1](#s-1) · [A-14](#a-14)
+- **Después del piloto (o con él):** [A-12](#a-12) · [A-07](#a-07) · [A-08](#a-08)
+- **Hechas:** [A-01](#a-01) · [A-02](#a-02) · [A-03](#a-03) · [A-04](#a-04) · [A-05](#a-05) · [A-10](#a-10) · [A-11](#a-11) · [A-13](#a-13) · [A-06](#a-06)
+
+## Siguiente
+
+<a id="s-1"></a>
+
+### S-1: Sprint "núcleo listo para el piloto"
+
+- **Estado:** Propuesto, falta aprobarlo
+- **Fase:** F-2 y F-4
+- **Requisitos:** R-02, R-03, R-04, R-05, R-06, R-07, R-12, R-14 y los propuestos R-15 y R-16 (ver [A-14](#a-14))
+
+Pedido por el responsable el 2026-12-03 para que el trabajo no sea tan tedioso. Junta en **un solo sprint, ordenado**, todo lo pendiente que **no depende del piloto**: A-14 y las propuestas del plan. Lo que depende del piloto queda para después (ver al final).
+
+#### Cómo se trabaja un sprint (menos ceremonia, misma calidad)
+| Hoy, por tarea | En el sprint |
+|---|---|
+| Una rama y un PR por tarea | **Una rama** (`S-1/nucleo-para-piloto`) y **un PR** al final: el responsable hace un solo merge |
+| Los cuatro agentes al cerrar cada tarea | **Por ítem:** pruebas (probador, si hay lógica nueva) y `./pruebas.sh` en verde. **Al cerrar el sprint:** verificador → simplificador → revisor, una sola vez sobre toda la rama |
+| Una sección larga por tarea en `Docs/tareas.md` | **Esta sección**, con una línea de verificación por ítem. Solo A-14 conserva su sección de diseño |
+| Subir la versión en cada cambio de plugin | Una subida por plugin tocado, al cerrar el sprint |
+| Aprobar cada tarea por separado | **Se aprueba el sprint completo** con sus decisiones (abajo). Si aparece algo nuevo, va a Propuestas y no entra al sprint |
+
+Se mantiene: un ítem a la vez, un commit por ítem con su ID (`S1-03: …`), la rama nunca queda rota (por eso S1-01 va primero) y el reporte honesto de qué no se verificó.
+
+#### Paso 0: cerrar lo hecho (antes del sprint)
+Las ramas A-03 → A-05 → A-10 → A-11 → A-13 están apiladas. **Un solo PR desde `A-13/docs-del-arnes` a `main` las fusiona todas.**
+1. Commit de A-13, que incluye el diseño de A-14 y este archivo.
+2. Push y PR. El responsable hace un solo merge, y las tareas A-03, A-05, A-10, A-11 y A-13 quedan cerradas.
+
+#### Ítems, en orden
+Primero la base que hace seguro y más corto el resto, después la protección, luego los agentes y al final el ecosistema.
+
+| ID | Ítem | Origen | Requisito |
+|---|---|---|---|
+| **Bloque 1: base** ||||
+| S1-01 | Instalación estable: el marketplace se lee de un worktree en `main`, y se desarrolla en otro. Así la rama del sprint no afecta a los demás proyectos | Propuesta "Instalación estable" | R-14 |
+| S1-02 | Comandos `/arnes:tarea <ID>` (arranca un ítem: lo explica, crea la rama si no existe y marca el estado) y `/arnes:cerrar` (corre los agentes de cierre en orden, vuelve a pasar el verificador si el simplificador cambió algo y actualiza el plan) | Propuesta "Comandos /tarea, /cerrar-tarea" y "Volver a pasar el verificador" | R-07 |
+| S1-03 | Lint y formato de Python en `./pruebas.sh` | Propuesta "Lint y formato" | R-12 |
+| S1-04 | `validar.py` revisa el frontmatter de los `SKILL.md`, y la `description` de los atajos de capa va entre comillas | Propuestas "Validar los SKILL.md" y "YAML de los atajos" | R-12 |
+| **Bloque 2: protección** ||||
+| S1-05 | Modo automático: grabar firmware se **bloquea** en vez de pedir confirmación | Propuesta "Modo automático y grabación" | R-02 |
+| S1-06 | `proteger_generados.py` no sale con traceback ante entradas raras | Propuesta "Hook de firmware frente a entradas raras" | R-04 |
+| S1-07 | Archivos generados editados por Bash (`sed -i sdkconfig`, `echo > x.pb.c`) piden confirmación | Propuesta "Archivos generados por Bash" | R-04 |
+| S1-08 | Hook global: bloquea `git push` a la rama principal y el commit de `.env` o llaves | Propuesta "Hook global" | R-02 |
+| S1-09 | `/arnes:capas` propone las líneas que le faltan a un `.gitignore` existente (por ejemplo `fabricacion/`) | Propuesta "`.gitignore` de proyectos ya preparados" | R-05 |
+| S1-10 | Confirmar con `kicad-cli … -h` las opciones que A-05 tomó de la documentación | Propuesta "Opciones de `kicad-cli`" | R-08 |
+| **Bloque 3: agentes de cierre** ||||
+| S1-11 | Simplificador: revierte solo sus propias ediciones y no toca drivers, ISR ni secciones críticas sin OK | Propuesta "Simplificador" | R-07 |
+| S1-12 | Revisor: detecta la rama principal con `git symbolic-ref` | Propuesta "Revisor" | R-07 |
+| **Bloque 4: ecosistema (A-14)** ||||
+| S1-13 | `Docs/investigacion.md` en el esqueleto y paso de preguntas abiertas en `/arnes:iniciar` | A-14 | R-03, R-15 |
+| S1-14 | `arnes.py trazar`: IDs rotos y requisitos sin prueba | A-14 | R-06, R-16 |
+| S1-15 | Cierre de fase contra los criterios `E-xx` en la plantilla del plan y en las reglas | A-14 | R-06 |
+| S1-16 | Norte del propio arnés al abrir la sesión en este repo | Propuesta "Norte del propio arnés" | R-06 |
+| S1-17 | Documentos del ecosistema: contexto (Qué es y capas), arquitectura, requisitos R-15 y R-16, README y versiones | A-14 | R-05 |
+
+#### Decisiones del responsable, todas al aprobar el sprint
+Se toman de una vez para que el sprint corra sin pararse.
+
+| Decisión | Recomendación |
+|---|---|
+| Trabajar por sprints en este repo (tabla de arriba). Cambia la definición de terminado del `CLAUDE.md` del repo; el global no se toca | Sí |
+| Aprobar A-14 (diseño del ecosistema) | Sí |
+| S1-01: cómo se separa la instalación | Worktree estable en `main` para el marketplace instalado |
+| S1-03: herramienta de lint y formato | `ruff`. Es una dependencia **de desarrollo** del repo, no del arnés instalado, que sigue siendo solo biblioteca estándar |
+| S1-05: grabar en modo automático | Bloquear |
+| S1-08: alcance del hook global | Solo bloquear el push a la rama principal y el commit de `.env` o llaves; nada más |
+
+#### Después del sprint (depende del piloto, no entra en S-1)
+- **S-2:** aprobar y arrancar el piloto (A-12, F-0 y F-1) → A-06 (`software` con base de datos, despliegue y procesos) y A-07 (`ia`).
+- **S-3:** piloto F-2 y F-3 → A-08 (`sistema` como contrato que se genera).
+- **Más adelante:** evals de comportamiento del arnés, agentes por capa, banco HIL y A-15 (`automatizacion` industrial) cuando haya un proyecto de PLC.
+
+#### Verificación y cierre
+(Se llena por ítem al cerrarlo.)
+
+
+<a id="a-14"></a>
+
+### A-14: Ecosistema del arnés: núcleo con cuatro pilares, investigación, trazabilidad y mapa de capas
+
+- **Estado:** Diseño escrito, falta aprobarlo
+- **Fase:** F-2 (si se aprueba, el hito de F-2 incluye A-14)
+- **Requisitos:** R-03, R-05, R-06, R-13 y los propuestos R-15 y R-16 (ver abajo)
+
+Pedida por el responsable el 2026-12-02. **Objetivo:** que el arnés sea el ecosistema de trabajo de la empresa. Una sola estructura y un solo flujo para cualquier proyecto (hardware, firmware, software, automatización, IA, bases de datos, despliegue), para que una sola persona desarrolle rápido, de forma robusta y escalable.
+
+Este archivo es el **diseño objetivo**. Lo que ya existe no cambia de forma. A-14 construye solo lo del núcleo (ver "Qué construye A-14"), y las capas se llenan en sus propias tareas.
+
+#### El ecosistema
+
+```
+                   ARNÉS: ecosistema de ingeniería
+                                 │
+                  NÚCLEO (plugin arnes, siempre activo)
+   ┌───────────────┬─────────────┴───┬─────────────────┬────────────────┐
+ GOBIERNO        GESTIÓN            CALIDAD            PROTECCIÓN
+ reglas          contexto (Norte)   pruebas            lo irreversible
+ flujo de        requisitos         revisiones         datos con fuente
+  trabajo        investigación      validación         secretos y datos
+ convenciones    decisiones         trazabilidad        personales
+  (git, idioma)  plan y tareas
+                                 │
+              COMPOSITOR: /arnes:iniciar y /arnes:capas
+                                 │
+                   CAPAS (se activan por proyecto)
+   hardware · firmware · software · automatizacion · ia · sistema
+                                 │
+                PROYECTOS (cliente, producto o propio)
+```
+
+- **Protección es un pilar propio**, no una regla más. Es lo que resuelve el problema del Norte, y es lo único que se cumple con código (hooks) y no solo con instrucciones.
+- **El compositor arma cada proyecto:** pregunta si la idea está clara o hay que aclararla, crea el esqueleto y activa las capas. No es una capa.
+- **Cada capa trae solo lo que su dominio necesita.** Las piezas comunes (agentes, flujo, documentos) viven una sola vez en el núcleo.
+
+#### Lo básico de todo proyecto
+
+| Necesidad | Dónde vive | Quién la hace cumplir | Hoy |
+|---|---|---|---|
+| Contexto | `Docs/contexto.md` (Norte) | Hook `contexto.py` en cada sesión | Sí |
+| Requisitos | `Docs/requisitos.md` | `/arnes:iniciar`; toda tarea cita uno | Sí |
+| **Investigación** | `Docs/investigacion.md` (**nuevo**): fuentes `F-xx` (documento, versión, sección), alternativas evaluadas y preguntas abiertas | Regla "datos con fuente": un dato técnico o una decisión cita su `F-xx` | **Falta** |
+| Decisiones | `Docs/decisiones.md` | Cierre de cada tarea | Sí |
+| Planificación | `Docs/plan.md` (fases con hito) | `/arnes:iniciar` | Sí |
+| Tareas | Tabla del plan | Una a la vez, con OK | Sí. Propuesta: un `Docs/tareas.md` con el detalle de las tareas grandes, como en este repo |
+| Pruebas | `Docs/pruebas.md` y agente probador | Definición de terminado | Sí |
+| Revisiones | Agentes simplificador y revisor | Cierre de cada tarea | Sí |
+| Validación | Verificador (por tarea) y criterios `E-xx` (por fase) | Cierre de tarea y **cierre de fase** | Parcial: nada compara contra los `E-xx` al cerrar una fase |
+| Documentación | `README`, `CLAUDE.md` | Revisor | Parcial: el esqueleto no trae `Docs/arquitectura.md` |
+| Trazabilidad | Cadena requisito → tarea → decisión → prueba → commit | Comando nuevo `arnes.py trazar` | Parcial: solo requisito → prueba, y nadie comprueba que los IDs existan |
+| Protección | Hooks del núcleo y de las capas | Código: bloquea o pide confirmación | Sí en hardware y firmware; falta software y automatización |
+
+#### Flujo estándar
+
+**1. Arranque de un proyecto** (no cambia, se amplía):
+1. Abrir la carpeta nueva. El hook ofrece `/arnes:iniciar`.
+2. Elegir **lo tengo claro** (cuento el proyecto y Claude lo ordena) o **no lo tengo claro** (Claude guía por etapas).
+3. **Nuevo:** lo que no se sabe todavía (componentes, normas, APIs, tecnologías por elegir) queda como **preguntas abiertas** en `Docs/investigacion.md`, en vez de inventarlo.
+4. Se acuerdan el Norte, los requisitos, las fases y las capas.
+5. Se muestra el borrador, se pide el OK y se crean el esqueleto y las capas. Al final se abre una conversación nueva.
+
+**2. Cada tarea:**
+1. Elegir la tarea del plan y explicar el plan (archivos, enfoque, dependencias, riesgos).
+2. Con el OK, crear la rama `T-xx/<descripción>`.
+3. Si falta una fuente, investigar y anotarla como `F-xx`.
+4. Construir.
+5. Cerrar con probador → verificador → simplificador → revisor.
+6. Actualizar el plan, las decisiones y la trazabilidad.
+7. Commit y PR cuando el responsable lo pida.
+
+**3. Cierre de fase (nuevo):** comparar el hito y los criterios `E-xx` que toca la fase, y anotar qué se cumplió y qué no.
+
+#### Mapa de capas
+
+| Capa | Cubre | Protección (hooks) | Estado |
+|---|---|---|---|
+| `hardware` | Esquemático, PCB, BOM, fabricación (KiCad) | Archivos de KiCad y Gerber | Completa |
+| `firmware` | Microcontroladores (ESP-IDF, STM32, …) | Grabar, fuses y archivos generados | Completa |
+| `software` | **Ampliada:** apps de escritorio, web y móvil; servicios y APIs; **bases de datos y migraciones; despliegue e infraestructura**; automatización de procesos de la empresa (integraciones, scripts, ERP) | SQL destructivo, migraciones o deploy a producción, secretos; en procesos: simulacro antes de ejecutar e idempotencia | Esqueleto: se llena en A-06 con el piloto |
+| `automatizacion` | **Nueva:** automatización industrial con PLC, SCADA y HMI, y buses de campo (Modbus, OPC UA, …) | Descargar el programa al PLC, forzar entradas o salidas y escribir sobre un proceso en marcha: se tratan como grabar firmware | No existe: espera un proyecto real (A-15) |
+| `ia` | Modelos, MCP, evals, costos | Permisos de herramientas MCP, secretos | Esqueleto: A-07 |
+| `sistema` | Solo el contrato entre capas: placa ↔ firmware ↔ app ↔ PLC ↔ IA | — | Esqueleto: A-08 |
+
+**Partes de una capa:**
+- `reglas.md`: cada regla con su fuente o el caso real que la motivó.
+- Lista de revisión, que el compositor copia al `CLAUDE.md` del proyecto.
+- Hooks de protección, solo si la capa tiene algo irreversible.
+- Herramientas (`/<capa>:…`), solo si ya se probaron en un caso real.
+- `.gitignore` y sección de pruebas.
+
+Las capas **no traen agentes propios**: usan los cuatro del núcleo con su lista de revisión. Un agente de capa entra solo si un caso real demuestra que hace falta.
+
+#### Decisiones
+**Tomadas por el responsable (2026-12-02):**
+- Bases de datos y despliegue van dentro de `software`, que conserva su nombre. No hay capa `datos` ni `aplicaciones`. Esto cierra la decisión que A-12 dejaba para el final del piloto.
+- La automatización abarca dos frentes: el industrial (PLC, SCADA) y los procesos manuales y repetitivos de la empresa.
+
+**Por decidir (con recomendación):**
+
+| Decisión | Recomendación | Por qué |
+|---|---|---|
+| Dónde va cada frente de automatización | Industrial → capa `automatizacion`. Procesos de empresa → `software` | Los riesgos son distintos. El industrial mueve máquinas y se parece a grabar firmware. Los procesos tocan datos y sistemas de la empresa, igual que una app con base de datos |
+| `sistema` | Que quede solo como contrato entre capas. "Activar todas" pasa a ser una opción de `/arnes:capas` | Separa el compositor de las reglas. **Cambia D-3** (hoy `sistema` arrastra las capas con `dependencies`) |
+| Detalle de tareas en los proyectos | Opcional: un solo `Docs/tareas.md`, solo con las tareas grandes | Mantiene el plan liviano, como en este repo |
+
+#### Qué construye A-14 (solo el núcleo)
+- Plantilla `docs/investigacion.md`, más el paso de preguntas abiertas en `/arnes:iniciar`. `arnes.py` la escribe, sin sobrescribir.
+- `arnes.py trazar`: revisa que cada ID citado (`R-xx`, `T-xx`, `D-xx`, `F-xx`, `E-xx`) exista y que cada requisito tenga su prueba. Solo informa; no bloquea nada.
+- Paso de cierre de fase en la plantilla del plan y en las reglas globales.
+- Este repo: `Docs/contexto.md` (Qué es y capas, con su historial), `Docs/arquitectura.md` (pilares y compositor) y `Docs/investigacion.md` propio.
+- Subir la `version` de `arnes`, actualizar el README y anunciar el cambio de `global/CLAUDE.md`.
+
+**Va en otras tareas:** `software` ampliado (A-06), `ia` (A-07), `sistema` como contrato y "activar todas" en el compositor (A-08) y `automatizacion` (A-15, cuando haya un caso real).
+
+#### Hoja de ruta
+1. **Cerrar lo hecho:** commit de A-13 y merge de A-03, A-05, A-10, A-11 y A-13.
+2. **A-14:** el núcleo de este diseño. Va antes del piloto para que el piloto ya use investigación y trazabilidad.
+3. **Aprobar A-12** (piloto) y resolver las propuestas "Modo automático y grabación" e "Instalación estable".
+4. **Piloto F-0 y F-1** → A-06 (`software` con base de datos y despliegue) y A-07 (`ia`).
+5. **Piloto F-2** → A-08 (`sistema` como contrato).
+6. **A-15** (`automatizacion` industrial) con el primer proyecto real de PLC. La automatización de procesos entra en A-06 o con un proceso real de la propia empresa.
+7. **F-4:** robustez (lint, evals del arnés, instalación estable).
+
+#### Requisitos nuevos propuestos
+Entran en `Docs/requisitos.md` al aprobar A-14.
+
+| ID | Requisito | Cómo se verifica |
+|---|---|---|
+| R-15 | Todo proyecto registra sus fuentes y preguntas abiertas (`F-xx`), y los datos técnicos y las decisiones las citan | Pruebas de `esqueleto.py` y `arnes.py` con mutación, y `claude -p` de `/arnes:iniciar` |
+| R-16 | La trazabilidad requisito → tarea → decisión → prueba se comprueba con una herramienta | Pruebas de `arnes.py trazar` con mutación: un ID roto o un requisito sin prueba se informa |
+
+R-13 se amplía para incluir `software` con base de datos y despliegue, y la capa `automatizacion`.
+
+#### Verificación prevista
+- Pruebas unitarias con mutación de la plantilla nueva y de `trazar`.
+- `claude -p` de `/arnes:iniciar` en el scratchpad.
+- `./pruebas.sh` y `claude plugin validate` en verde.
+- El selector y el flujo en VSCode los prueba el responsable.
+
+#### Riesgos
+- **Más documentos son más carga para una persona.** `investigacion.md` empieza vacío y crece solo cuando hay una fuente que citar. `trazar` informa y no bloquea.
+- **La rama activa es la instalada.** Mientras A-14 esté a medias, todos los proyectos de este computador cargan esa versión.
+- **Capas sin casos reales.** `automatizacion` no se crea vacía: espera un proyecto real (criterio E-03).
+
+
+## Después del piloto (o con él)
+
+<a id="a-12"></a>
+
+### A-12: Proyecto piloto de punta a punta (monitor ambiental): probar el arnés en un proyecto real y sacar de él el contenido de A-06 a A-08 y las reglas de base de datos de `software`
+
+- **Estado:** Plan escrito, falta aprobarlo
+- **Fase:** F-3
+- **Requisitos:** R-13 (y el criterio E-01) (ver `Docs/requisitos.md`)
+
+Pedida por el responsable el 2026-12-02, después de la revisión del rumbo del arnés (ver "Propuestas" en `Docs/plan.md`). **Objetivo:** que las capas `software`, `ia` y `sistema` salgan de problemas reales y no de suposiciones, y probar con un proyecto de verdad lo que ya existe: el esqueleto de A-11, `firmware`, `hardware` (`/hardware:reglas` y `/hardware:fabricar`) y la protección al grabar.
+
+#### El piloto
+**Monitor ambiental.** Un ESP32 lee temperatura, humedad y, si hay sensor, CO2. Envía las muestras a un servicio en el computador, que las guarda en una base de datos. Un servidor MCP de solo lectura deja preguntarle a Claude por los datos ("¿cuál fue la humedad máxima de ayer?").
+
+- **Hardware disponible** (dicho por el responsable): placa ESP32 de desarrollo, sensores sueltos e instrumentos.
+- **PCB:** una placa **portadora** diseñada en KiCad, donde se enchufan el ESP32 de desarrollo y los módulos de sensores. No se diseña el circuito del ESP32.
+- **Solo baja tensión:** nada conectado a la red eléctrica.
+- **Repo propio**, privado y fuera de este repo. Arranca con `/arnes:iniciar` y `/arnes:sistema`. El Norte, los requisitos y el plan del piloto viven en **su** `Docs/`, y sus tareas tienen IDs propios (`P-01`…). Aquí solo se sigue A-12.
+
+**Borrador del Norte** (punto de partida para `/arnes:iniciar`; lo cierra el responsable):
+- **Para quién:** el responsable, como banco de prueba del arnés y como base de una oferta de monitoreo.
+- **Problema:** no hay un proyecto real que recorra todas las capas, así que las capas `software`, `ia` y `sistema` no tienen con qué probarse.
+- **Qué no es:** un producto para vender, un sistema de control (no mueve nada) ni una app móvil.
+- **Sale bien si:**
+  - el sistema registra **7 días seguidos** en la placa portadora fabricada;
+  - Claude responde preguntas sobre esos datos por MCP;
+  - cada regla nueva de A-06 a A-08 cita el caso del piloto que la motivó.
+
+#### Fases
+| Fase | Qué se hace | Hito (cómo se sabe que terminó) | Qué prueba del arnés |
+|---|---|---|---|
+| F-0 Arranque | Crear el repo, ejecutar `/arnes:iniciar` (camino "lo tengo claro") y `/arnes:sistema`, y elegir el stack (decisiones de abajo) | Norte firme, requisitos R-xx con su verificación, plan con fases y comandos en el `CLAUDE.md` | A-11 completo: esqueleto, hook del Norte, selector en VSCode |
+| F-1 Flujo vertical en protoboard | ESP32 con un sensor → servicio en el host → base de datos → servidor MCP. Cada pieza con sus pruebas, escritas por el probador | Claude responde una pregunta con datos reales medidos en la mesa | `firmware` (datasheet citado, grabar con OK), probador, revisor de alcance; primeras fricciones de `software` e `ia` |
+| F-2 Contrato entre capas | Una sola fuente del mensaje de muestra (por ejemplo, un `.proto` con nanopb). De ella salen el código del firmware y el del host, más la versión y una prueba de integración | Cambiar un campo obliga a regenerar los dos lados, y la prueba de integración lo detecta | Contenido real de `sistema` (A-08) y del hook de archivos generados |
+| F-3 PCB portadora | Esquemático y PCB en KiCad, `/hardware:reglas`, ERC/DRC, `/hardware:fabricar`, pedido, montaje. El responsable la prueba en el banco | La placa fabricada corre el mismo firmware y pasa las mediciones que el responsable anota | `hardware` de punta a punta en un caso real, incluida la fabricación |
+| F-4 Operación y cierre | 7 días registrando; evals del servidor MCP (preguntas con su respuesta esperada); balance de las fricciones | Norte cumplido y bitácora cerrada | Evals de `ia` (A-07); reglas de base de datos de `software` (A-06) |
+
+#### Cómo alimenta al arnés
+- **Bitácora de fricciones** en el piloto (`Docs/arnes.md`): cada vez que al arnés le falta una regla, una regla estorba o Claude se equivoca de una forma que una regla habría evitado. Se anota la fecha, la capa, qué pasó y qué regla o herramienta lo habría evitado.
+- **El arnés no se cambia desde el piloto.** Cada mejora se vuelve una tarea `A-xx` en este repo, aprobada y cerrada como cualquier otra. Así se mantiene "una tarea a la vez".
+- **A-06, A-07 y A-08** se escriben cuando la bitácora tenga casos de su capa: A-06 y A-07 al terminar F-1, y A-08 al terminar F-2. Pueden ir antes si un caso lo pide.
+- **Bases de datos:** el piloto usa una base de datos y anota qué hizo falta (migraciones, respaldos, SQL destructivo, credenciales). Eso alimenta las reglas de base de datos de `software` (A-06). Decidido el 2026-12-02: no hay capa `datos`, va dentro de `software` (ver A-14).
+- **Evals de comportamiento del arnés** (propuesta de la revisión): los casos de la bitácora en que Claude se equivocó se vuelven escenarios de `claude -p` con su resultado esperado.
+
+#### Decisiones del responsable (en F-0, con el borrador de recomendación)
+| Decisión | Recomendación | Por qué |
+|---|---|---|
+| Nombre y lugar del repo | `monitor-ambiental`, privado, en `~/Escritorio/proyectos/` | Privado por defecto: nada se publica sin permiso |
+| Framework del firmware | ESP-IDF | La capa `firmware` ya cubre `sdkconfig`, `idf.py size` y el hook de grabación |
+| Sensores | Los que ya hay en el banco, cada uno con su datasheet citado | Datos técnicos con fuente; no se compra nada para F-1 |
+| Transporte ESP32 → host | MQTT por WiFi | Desacopla el firmware del servicio y se prueba con un broker local. La alternativa (HTTP) es más simple, pero acopla los dos lados |
+| Base de datos | SQLite | No necesita servidor, el archivo se respalda fácil y basta para un solo nodo. Si el piloto pide más, eso mismo es información para la decisión de `datos` |
+| Lenguaje del host y del MCP | Python, con el SDK oficial de MCP | Es lo que ya usa el arnés; portable a x86 y ARM64 |
+| Fabricante de la PCB | JLCPCB o PCBWay | Son los que soporta `/hardware:reglas` |
+
+#### Riesgos
+- **Grabar la placa real:** cada `idf.py flash` pide OK. Si el modo automático está activo, la confirmación se resuelve sola (propuesta "Modo automático y grabación"). Conviene resolver esa propuesta antes de F-1, o trabajar el piloto sin modo automático.
+- **Secretos:** la clave del WiFi y las credenciales del broker no van a git (`.env`, o `sdkconfig` con valores fuera del repo). Es el primer caso real de esa regla en firmware.
+- **Plazo y costo de la PCB:** la fabricación y el envío toman semanas y cuestan. F-1 y F-2 no dependen de la placa, así que avanzan mientras llega.
+- **Desvío:** el piloto puede crecer (gráficas, app, alertas). El Norte y "No entra" lo frenan, y es justo lo que se quiere probar.
+- **Rama del arnés:** mientras se trabaja en una rama del arnés, el piloto carga esa versión (riesgo "instalación estable separada"). Hay que trabajar el piloto con el arnés en `main`, o resolver esa propuesta antes.
+
+#### Verificación de A-12
+- Hito de cada fase cumplido y anotado en el plan del piloto, con su verificación. Lo que necesita banco, lo verifica el responsable.
+- Bitácora `Docs/arnes.md` con los casos, y cada uno resuelto: tarea `A-xx` creada, descartado con motivo o pendiente.
+- Decisión sobre bases de datos registrada en "Decisiones".
+- A-12 se cierra cuando F-4 termina. Las tareas `A-xx` que salgan se cierran cada una por su lado.
+
+#### Fuera de alcance
+- Vender el monitor, hacer una app móvil o controlar actuadores.
+- Diseñar el circuito del ESP32 (la PCB es portadora de módulos).
+- Tensión de red, baterías de litio o cargas grandes.
+- Cambiar el arnés dentro del piloto: cada cambio es su propia tarea `A-xx`.
+
+
+<a id="a-06"></a>
+
+### A-06: Capa `software` completa y hook de datos y despliegue
+
+- **Estado:** Hecha, falta el commit
+- **Fase:** F-3 (adelantada el 2026-12-04)
+- **Requisitos:** R-13 (ajustado: fuente oficial o regla acordada, confirmada en un proyecto real)
+- **Rama:** `A-06/capa-software`, sobre A-13
+
+Pedida con urgencia por el responsable el 2026-12-04: va a empezar un proyecto de software y lo quiere con la capa lista. Ese proyecto es el caso real que confirma o ajusta las reglas (R-13). Cambio de orden y de R-13 aprobados por el responsable (ver `Docs/decisiones.md`).
+
+#### Qué se construye
+| Archivo | Qué |
+|---|---|
+| `plugins/software/reglas.md` | Reglas: datos y bases de datos (SQL destructivo con OK, producción solo lectura, respaldo probado, esquema solo por migraciones, migraciones con vuelta atrás, datos sintéticos), despliegue (OK, simulacro primero, desde git, configuración por entorno), secretos, automatización de procesos de la empresa (simulacro, idempotencia, registro), código y dependencias, optimización y verificación por lenguaje |
+| `plugins/software/hooks/proteger_software.py` | Hook `PreToolUse` sobre Bash: **pide confirmación** ante SQL destructivo (también dentro de `-c "…"`, heredocs y los `.sql` que recibe un cliente), migraciones (alembic, Django, Prisma, Rails, Laravel, knex, Sequelize, TypeORM, sqlx, diesel, goose, golang-migrate, dbmate, Flyway, Liquibase, Atlas, Supabase), despliegue (Terraform/OpenTofu, Pulumi, CDK, kubectl, Helm, Ansible, gcloud, aws, az y plataformas), borrar volúmenes de Docker, publicar paquetes y scripts u objetivos con nombre de despliegue (`npm run deploy`, `make migrate`). Un simulacro no pregunta; los programas de solo texto (`git`, `grep`, `echo`, `cat`) se ignoran |
+| `plugins/software/hooks/test_proteger_software.py` | Pruebas del hook |
+| `plugins/arnes/skills/capas/plantillas/capas/software.md` | Lista de revisión con comandos a rellenar (pruebas, base de pruebas, migraciones, despliegue y vuelta atrás) y reglas para los agentes |
+| Versiones | `software` 0.2.0 y `arnes` 0.6.1 (cambió su plantilla) |
+
+**No entra:** push a la rama principal y commit de `.env` (S1-08), herramientas `/software:…` (esperan un caso real), y la automatización industrial (A-15).
+
+#### Verificación y cierre
+- **Pruebas:** `python3 -m unittest discover -s plugins/software/hooks` → 53 pruebas en verde. Las demás carpetas también pasan: herramientas 18, `arnes/hooks` 40, `arnes/skills/capas` 71, `firmware/hooks` 20, `hardware/hooks` 8.
+- **`./pruebas.sh` no termina en verde** por `test_fabricar` (hardware). El verificador lo confirmó: falla igual sobre una copia limpia del commit de A-13, y A-06 no toca hardware. Queda en Propuestas del plan. Como el script se detiene en la primera carpeta que falla, las de después se corrieron una por una.
+- **Mutación:** el probador hizo 24 mutaciones y sus pruebas atraparon 23. La que sobrevive es el límite de profundidad, una mutación equivalente: el texto se acorta en cada nivel. Además, se hicieron 12 mutaciones de los arreglos posteriores y se atraparon las 12.
+- **`claude plugin validate`** del marketplace, `software` y `arnes`: pasa (solo los avisos de licencia e ícono del directorio público).
+- **`claude -p --plugin-dir plugins/software`** en una carpeta del scratchpad, con `--allowedTools Bash`:
+  - `terraform apply -auto-approve` no se ejecutó: el hook pidió confirmación con su motivo y, sin nadie que la diera, quedó denegado aunque Bash estaba permitido.
+  - `echo hola` corrió sin preguntar.
+  - Repetido con el hook final, en otra carpeta: `cat borrar.sql | psql` (con un `DROP` en el archivo) quedó frenado con su motivo; `npm run dev` y `kubectl rollout status` se intentaron ejecutar sin preguntar.
+- **Arreglado tras el probador** (8 errores, cada uno con su prueba):
+  - el `WHERE` de otro `-c`, de un comentario o de una subconsulta eximía a un `DELETE` o `UPDATE`;
+  - no se veía el SQL que llega por tubería (`cat x.sql | psql`, `echo … | psql`, `cat <<EOF | psql`) ni el `.sql` dentro de `bash -c`;
+  - la marca de un heredoc y `dropdb --help` preguntaban;
+  - preguntaban la ayuda (`-h`, `--help`), `ansible --syntax-check`, `docker … --dry-run` y `make -n`.
+- **Arreglado tras el revisor:**
+  - `EXPLAIN ANALYZE` con `DELETE`/`UPDATE`: el hook ahora pregunta, y la regla dice que esas sentencias van dentro de `BEGIN; … ROLLBACK;`;
+  - borrados que no se detectaban: `ALTER TABLE … DROP` sin `COLUMN`, `DELETE`/`UPDATE` de varias tablas de MySQL, `remove({})`, `pg_restore --clean`, `mongorestore --drop`, `prisma db execute` y `npm unpublish`;
+  - consultas que preguntaban de más: `kubectl rollout status`/`history`, `db:migrate:status`, `migrate:status`, `sqlflush`, `alembic --sql`, `fly scale show`, `aws … list-*`, `cargo test publish`, `npm run reset-cache`, `make release-notes`, `helm diff` y los comentarios de shell;
+  - mensajes de `az group create` y `supabase functions deploy`;
+  - cada regla cita su fuente (`[Fx]` o `[acordada]`);
+  - `Docs/arquitectura.md` y la tabla de pruebas, al día;
+  - nombres de prueba engañosos.
+- **Simplificador:** se aplicó todo lo que propuso: una sola regla para pares de palabras (prisma, sqlx, diesel, supabase), la elección del script en `_publicar_js`, el `return` repetido de `main`, un comentario y los nombres de prueba. El comportamiento no cambia: lo comparó en 75 789 comandos.
+- **Límites conocidos (preguntan de más, nunca bloquean):** `find -exec`, `awk` y `xargs` no se tratan como de solo texto, y el texto libre entre comillas que nombra un comando (`node avisar.js "ya hice terraform apply"`) pregunta. Por diseño, `prisma migrate dev` y `manage.py migrate` preguntan también en local, hasta que el proyecto real diga otra cosa.
+- **No verificado:**
+  - el diálogo de confirmación en una sesión interactiva y en VSCode (lo prueba el responsable);
+  - que Claude obedezca las reglas escritas (no hay evals);
+  - lint y formato (no hay herramienta; S1-03);
+  - ARM64;
+  - las fuentes F1 a F12: se citan de la documentación oficial, pero no se volvieron a consultar en línea en esta tarea. El proyecto real debe confirmarlas.
+
+<a id="a-07"></a>
+
+### A-07: Plugin `ia`
+
+- **Estado:** Pendiente
+- **Fase:** F-3
+- **Requisitos:** R-13 (ver `Docs/requisitos.md`)
+
+#### Qué se construye
+Plugin `ia`
+
+#### Verificación prevista
+Igual que A-03
+
+
+<a id="a-08"></a>
+
+### A-08: Plugin `sistema` (todas las áreas + contrato entre capas)
+
+- **Estado:** Pendiente
+- **Fase:** F-3
+- **Requisitos:** R-13 (ver `Docs/requisitos.md`)
+
+#### Qué se construye
+Plugin `sistema` con `dependencies`
+
+#### Verificación prevista
+Activar `sistema` en un proyecto de prueba activa las cinco áreas y sus reglas
+
+
+## Hechas
+
+<a id="a-01"></a>
+
+### A-01: Reglas de hardware y optimización en el CLAUDE.md global + hook que protege el hardware al grabar
+
+- **Estado:** Terminada (PR #1). Hook probado en sesión (ver A-02)
+- **Fase:** F-1
+- **Requisitos:** R-02, R-03 (ver `Docs/requisitos.md`)
+
+#### Cierre y verificación
+`python3 -m unittest discover -s hooks -v`: 10 pruebas en verde con 66 casos bloqueados, 77 con confirmación, 50 permitidos y 6 entradas inválidas. Incluyen los hallazgos del verificador, del simplificador y de las dos pasadas del revisor: bucles, `timeout`, `sudo -u`, `bash -lc`, `ssh`, `docker`, `git bisect run`, `option_write`, fuses UPDI, `make fuses`, y commits con heredoc o comillas invertidas que no deben bloquearse. Además: prueba de mutación (al quitar el tope de "texto que nadie ejecuta" fallan 8 casos), fuzz de 30 000 entradas sin excepciones y 2 000 segmentos en menos de 0.1 s. Probado en una sesión real de Claude Code en A-02 (bloqueo de `burn_efuse` en VSCode y confirmación de `idf.py flash` con `claude -p`)
+
+
+<a id="a-02"></a>
+
+### A-02: Estructura por áreas y plugin `nucleo`
+
+- **Estado:** Terminada (PR #2)
+- **Fase:** F-1
+- **Requisitos:** R-01, R-09, R-12 (ver `Docs/requisitos.md`)
+
+#### Qué se construye
+Pasar a `plugins/`. Convertir `arnes` en `nucleo`. Listar los plugins en el marketplace. Sacar la sección de hardware del CLAUDE.md global y dejar reglas generales: datos técnicos con fuente citada y nada irreversible sin OK. Agregar `pruebas.sh` y `herramientas/validar.py`. Anuncio "Arnés activo" con `SessionStart`. Consultar la documentación para saber si los subagentes ven el contexto de `SessionStart`
+
+#### Verificación prevista
+Pruebas del hook en verde desde su nueva ubicación. JSON válidos. Prueba manual del responsable: instalar `nucleo` y ver los 3 agentes en `/agents`
+
+#### Cierre y verificación
+`./pruebas.sh` en verde con 35 pruebas: 18 del validador de estructura y 17 del hook de hardware y el anuncio de sesión, más la sintaxis de scripts. Comprobado que `pruebas.sh` sale con 1 si falla una prueba o si no se ejecuta ninguna. Cierre con verificador, simplificador (en paralelo con el revisor, porque solo propone) y revisor. Corregido lo que encontraron: comando de activación que la documentación no respalda, `reglas.md` que no está en UTF-8, validador frente a entradas mal formadas, plugins sin registrar, dependencias de otro marketplace, rutas con comillas en los hooks, tamaño de `reglas.md`, y `pruebas.sh` con cero pruebas. **Probado en Claude Code 2.1.332 (2026-11-25):** `nucleo` instalado con `claude plugin install`. Una sesión nueva (`claude -p`) recibe "Arnés activo: nucleo 0.3.0" y tiene los agentes `nucleo:revisor`, `nucleo:simplificador` y `nucleo:verificador`. `claude plugin validate` pasa para el marketplace y para `nucleo`; solo avisa que falta un ícono. **Hook en sesión real (2026-11-26):** en VSCode, `true espefuse.py burn_efuse JTAG_DISABLE` quedó bloqueado con el mensaje del arnés. Con `claude -p`, modo `default` y permiso general a Bash, `true idf.py -p /dev/ttyUSB0 flash` no se ejecutó: el arnés pidió confirmación. **Límite:** en modo automático, la misma confirmación se resolvió sin preguntar. Lo irreversible sigue bloqueado; la grabación normal puede pasar (ver propuestas)
+
+
+<a id="a-03"></a>
+
+### A-03: Capa `firmware` completa y hook de archivos generados
+
+- **Estado:** Hecha, falta el merge
+- **Fase:** F-1
+- **Requisitos:** R-03, R-04 (ver `Docs/requisitos.md`)
+
+#### Qué se construye
+Plugin `firmware`: `reglas.md`, `revision.md` y `SessionStart`, con la línea "Arnés activo: …"
+
+#### Verificación prevista
+Prueba del `SessionStart` (imprime las reglas). En un proyecto de prueba con `firmware` activo, las reglas aparecen; en uno sin `firmware`, no
+
+#### Cierre y verificación
+`./pruebas.sh` en verde con 91 pruebas (12 del hook nuevo, con prueba de mutación). **Probado con `claude -p` en un proyecto con `firmware` activa:** la sesión recibe las reglas de la capa; editar `sdkconfig` con Edit, con permiso general a Edit y Write, no se aplicó porque el arnés pidió confirmación; editar dentro de un bloque `USER CODE` de CubeMX se aplicó sin preguntar. Cierre con los agentes del arnés (`arnes:verificador`, `arnes:simplificador`, `arnes:revisor`). Corregido lo que encontraron: con `replace_all` se escapaban ediciones fuera de `USER CODE`, y escribir en un bloque vacío pedía confirmación siempre. Ahora la edición se simula en memoria y se compara lo que queda fuera de los bloques. También: rutas relativas al proyecto y symlinks, bloques sin cerrar, más archivos generados (`build-*/`, `Middlewares/`, arranque y linker de CubeMX, `dependencies.lock`, `*.pb-c.c`, `*.pb.cc`) y precisiones en las reglas. 99 pruebas en verde, con pruebas de mutación de `replace_all` y de los bloques
+
+
+<a id="a-04"></a>
+
+### A-04: Comandos `/arnes:capas` y atajos por capa, y esqueleto de las cinco capas (va antes que A-03)
+
+- **Estado:** Terminada (PR #3)
+- **Fase:** F-1
+- **Requisitos:** R-01, R-10 (ver `Docs/requisitos.md`)
+
+#### Qué se construye
+Comando `/arnes:capas` (skill del núcleo) y **esqueleto de las cinco capas**, para poder elegir capas desde ya. Ver más abajo en este archivo
+
+#### Verificación prevista
+Ver más abajo en este archivo
+
+#### Flujo de `/arnes:capas`
+1. **Estado.** Ejecuta `arnes.py estado` y muestra: "Capas activas en este proyecto: …" y qué falta. Si el marketplace no viene de una carpeta local, avisa que una capa anotada puede no cargar y da el comando para instalarla. Se niega a trabajar en la carpeta personal, en `/` y en el repo del arnés, porque allí un cambio afectaría a todos los proyectos.
+2. **Primera pregunta** (una sola opción):
+   - **Proyecto completo (sistema)**
+   - **Elegir capas**
+   - **Quitar todas las capas**
+   - **Dejarlo como está**
+3. **Segunda pregunta**, solo si se elige "Elegir capas" (selección múltiple): `firmware`, `hardware`, `software`, `ia`. El texto de la pregunta dice cuáles están activas hoy; el selector de Claude Code no permite dejarlas marcadas. `sistema` va aparte porque el selector admite como máximo 4 opciones por pregunta. Si no se marca ninguna, no se aplica nada.
+4. **Aplicar.** Ejecuta `arnes.py aplicar <capas>`: activa las elegidas y desactiva las que se quitaron, solo en el `.claude/settings.json` del proyecto, sin tocar el resto de ese archivo. Después muestra el resultado.
+5. **Preparar el proyecto.** Si faltan `CLAUDE.md`, `Docs/` o `.gitignore`, pregunta si se crean desde las plantillas y ejecuta `arnes.py preparar`. **Nunca sobrescribe.** Lo que ya existe se deja intacto; si le faltan secciones de capa o líneas de `.gitignore`, se informan y, con el OK, `arnes.py completar` las agrega al final.
+6. **Cierre.** Pide abrir una conversación nueva para que las capas carguen, y preguntar ahí "¿qué arnés está activo?".
+
+#### Esqueleto de cada capa
+Cada una de `firmware`, `hardware`, `software`, `ia` y `sistema` lleva:
+- `plugin.json`, versión 0.1.0. Las cuatro primeras dependen de `arnes` (núcleo); `sistema` depende de las cuatro.
+- `hooks/hooks.json` con `SessionStart` y una copia de `anunciar.py`, idéntica a la del núcleo. `validar.py` comprueba que lo sea.
+- `reglas.md` mínimo, con las reglas ya acordadas para esa capa y la nota "se completa en A-0x". La regla "sin medición no hay optimización" sale del CLAUDE.md global y pasa a `software`.
+
+#### Archivos
+| Archivo | Qué es |
+|---|---|
+| `plugins/arnes/skills/capas/SKILL.md` | El comando: los pasos que sigue Claude y las preguntas que hace |
+| `plugins/arnes/skills/capas/arnes.py` | La lógica: `estado`, `aplicar`, `agregar`, `preparar`, `completar` y `seccion`. Biblioteca estándar |
+| `plugins/arnes/skills/capas/test_arnes.py` | Pruebas de la lógica |
+| `plugins/arnes/skills/{firmware,hardware,software,ia,sistema}/SKILL.md` | Atajos `/arnes:<capa>`: activan su capa con `arnes.py agregar` sin quitar las demás |
+| `plugins/arnes/skills/capas/plantillas/` | `CLAUDE.md`, `Docs/` (visión, requisitos, plan, decisiones) y `.gitignore` base, más una sección por capa |
+| `plugins/{firmware,hardware,software,ia,sistema}/` | El esqueleto de cada capa |
+| `.claude-plugin/marketplace.json` | Registra las cinco capas |
+| `global/CLAUDE.md`, `README.md`, `Docs/plan.md` | Mover la regla de medición, explicar el uso de `/arnes:capas` y registrar estado y decisiones |
+
+#### Verificación
+- `test_arnes.py`:
+  - estado de un proyecto sin `.claude/`, con capas y con un `settings.json` que tiene otras claves;
+  - aplicar una capa, varias, `sistema`, y quitar todas;
+  - no tocar las otras claves del `settings.json`;
+  - `preparar` en una carpeta vacía y en una con archivos que ya existen (no los sobrescribe);
+  - JSON roto en el proyecto (error claro, sin destruir nada).
+- `./pruebas.sh` en verde, y `claude plugin validate` para el marketplace y las seis carpetas.
+- **Prueba real con `claude -p`** en una carpeta de prueba del scratchpad: aplicar `firmware` con `arnes.py` y comprobar que la sesión nueva anuncia "Arnés activo: firmware 0.1.0". Después, lo mismo con `sistema`, que debe anunciar las cinco capas.
+- **Prueba del responsable:** en VSCode y en la terminal, escribir `/arnes:capas`, elegir capas y abrir una conversación nueva.
+
+#### Lo que se resolvió al construirla (comprobado con `claude -p`)
+- **Nombre:** Claude Code antepone el nombre del plugin a sus comandos. Por eso el plugin del núcleo se llama `arnes` y los comandos son `/arnes:capas` y `/arnes:<capa>`.
+- **Cómo aplicar:** basta con anotar la capa en el `.claude/settings.json` del proyecto. Con el marketplace agregado desde la carpeta local, la sesión siguiente la carga. No hace falta `claude plugin install`.
+- **`sistema`:** si se anota solo, Claude Code no carga nada (ni siquiera `sistema`), porque sus dependencias no están activas. Por eso `/arnes:sistema` (o `/arnes:capas sistema`) anota las cinco capas.
+- **Ruta del marketplace:** `arnes.py` lo encuentra en `~/.claude/plugins/known_marketplaces.json` y, si no está ahí, en la carpeta del repo donde vive el skill.
+
+#### Fuera de alcance
+- `extraKnownMarketplaces` no se escribe en esta tarea, para no arriesgar que Claude Code reemplace la copia local por un clon de GitHub. Se resuelve cuando haga falta usar el arnés en otro computador.
+- El contenido completo de las listas de revisión de cada capa: va en A-03 y de A-05 a A-08.
+
+#### Cierre y verificación
+`./pruebas.sh` en verde con 78 pruebas (43 de `arnes.py`). **Cambio de nombres, pedido por el responsable:** el plugin del núcleo pasa de `nucleo` a `arnes`, el menú es `/arnes:capas` y hay un atajo por capa; reinstalado en este equipo (`arnes` 0.5.0, 6 skills). Probado con `claude -p`: la sesión ve los seis comandos `arnes:…`, `/arnes:firmware` y luego `/arnes:software` dejan las dos capas activas, y la sesión siguiente anuncia arnes 0.5.0, firmware y software. Cierre con verificador, simplificador y revisor (en paralelo, porque ninguno modifica). Corregido lo que encontraron: `/arnes:capas` en la carpeta personal escribía el `settings.json` de usuario; aviso de capa que puede no cargar; escritura que rompía symlinks y permisos; errores de archivo con traceback; `Docs` como archivo; `completar` para no editar a mano; pasos del SKILL más claros. `claude plugin validate` pasa para el marketplace y las seis carpetas (solo avisos de ícono y licencia). **Probado con Claude Code 2.1.332 (`claude -p`) en una carpeta vacía:** `/arnes firmware software` activó las dos capas y preguntó antes de crear archivos; con el OK creó `CLAUDE.md` (con las secciones de revisión de las dos capas), `Docs/` y `.gitignore`; una sesión nueva en esa carpeta anunció nucleo 0.4.0, firmware 0.1.0 y software 0.1.0. Comprobado también: anotar `sistema` solo no carga nada, y anotar las cinco sí carga las cinco. **Probado en VSCode por el responsable (2026-11-26):** el plugin carga en la extensión (anuncio "Arnés activo: arnes 0.5.0", agentes y los seis comandos); en el repo del arnés `/arnes:capas` se niega, como se espera; en una carpeta de prueba muestra el selector de modo (proyecto completo o elegir capas)
+
+
+<a id="a-05"></a>
+
+### A-05: Capa `hardware` completa y hook de archivos de KiCad
+
+- **Estado:** Hecha, falta el merge
+- **Fase:** F-1
+- **Requisitos:** R-03, R-04 (ver `Docs/requisitos.md`)
+
+#### Qué se construye
+Plugin `hardware`
+
+#### Verificación prevista
+Igual que A-03
+
+#### Cierre y verificación
+`./pruebas.sh` en verde con 107 pruebas (8 del hook nuevo; las dos pruebas de plantilla de firmware y hardware quedan en una). Prueba de mutación: 8 mutaciones del hook (quitar `.kicad_pcb`, la carpeta de respaldos, las mayúsculas, la decisión `ask`, la ruta relativa al proyecto, las capas Protel `.gN`, el manejo del byte nulo y el de `tool_name` que no es texto) hacen fallar las pruebas. **Probado con `claude -p` (Claude Code 2.1.332):** en un proyecto con `hardware` activa, la sesión anuncia arnes 0.5.2 y hardware 0.2.0 y cita el comando de DRC de las reglas; con permiso general a Edit, editar `placa.kicad_sch` no se aplicó porque el arnés pidió confirmación, y editar `placa.kicad_dru` sí. En un proyecto sin la capa, solo está el núcleo y la edición del `.kicad_sch` se aplica. `claude plugin validate` pasa para el marketplace y para `plugins/hardware`. Cierre con verificador, simplificador y revisor (en paralelo, porque el simplificador solo propone). Corregido lo que encontraron: `-backups` se medía en la ruta absoluta (un proyecto dentro de `viejos-backups/` preguntaba por todo) y ahora se mide relativa al proyecto; tracebacks con `tool_name` que no es texto o con byte nulo en la ruta; capas Protel `.g3`+ y `.pos` sin cubrir; `--save-board` también es solo de KiCad 10; la plantilla ya no afirma qué norma usa la calculadora de KiCad; pruebas de plantilla unidas en una con `subTest`. **No verificado:** `kicad-cli` no está instalado aquí, así que los comandos de ERC, DRC y BOM se tomaron de la documentación oficial (docs.kicad.org, manual CLI 9.0 y 10.0, secciones "Schematic ERC", "PCB DRC" y "Schematic export: bill of materials") sin ejecutarlos. Las opciones de `sch erc` y `sch export bom` vinieron de un resumen de esas páginas: conviene confirmarlas con `kicad-cli sch erc -h` al instalar KiCad
+
+
+<a id="a-10"></a>
+
+### A-10: Capa `hardware` robusta: reglas de diseño de JLCPCB y PCBWay por número de capas, ancho de pista por corriente y salidas de fabricación con un comando
+
+- **Estado:** Hecha, falta el merge
+- **Fase:** F-1
+- **Requisitos:** R-08 (ver `Docs/requisitos.md`)
+
+(El ID A-09 queda reservado para la propuesta de estrategia de pruebas.)
+
+#### Qué se construye
+1. **Reglas de diseño por fabricante y número de capas (`/hardware:reglas`):** `fabricacion.py reglas` lee las capas y el cobre del `.kicad_pcb` y escribe en el `.kicad_dru` un bloque generado con los mínimos de JLCPCB o PCBWay (ancho y separación, taladro, anillo, vías), sin tocar las reglas propias que van después. Cada valor lleva un comentario con su fuente: la fila de la página de capacidades y la fecha de consulta. Lo que la página no publica se lista como faltante.
+2. **Ancho de pista por corriente:** script que calcula el ancho para capas externas e internas según corriente, cobre y aumento de temperatura, con la fórmula tomada de un documento citado. Con `--clase`, el script imprime la regla DRC para esa clase de red; se pega en el `.kicad_dru` (después del bloque del arnés) con el OK del responsable.
+3. **Separación por tensión:** el arnés no trae valores; cada proyecto anota los suyos con su fuente.
+4. **Salidas de fabricación de la PCB (`/hardware:fabricar`):** `fabricacion.py fabricar` se niega con cambios sin commit, corre ERC y DRC (se detiene si hay violaciones) y exporta Gerber, taladro, posiciones y BOM a `fabricacion/<versión-git>/`, más el `.zip` para el fabricante. Cada opción de `kicad-cli` se confirma con `-h` en la versión instalada.
+5. **Pruebas reales** con los proyectos de demostración que trae KiCad (sin versionarlos), además de pruebas unitarias.
+
+#### Fuera de alcance
+- Archivos de ensamblaje (BOM y posiciones en el formato de cada fabricante): no se pidió.
+- Valores de separación por tensión de IPC-2221.
+
+#### Cierre y verificación
+`./pruebas.sh` en verde (144 pruebas; 36 de `skills/fabricar`, las de integración con `kicad-cli` 10.0.8 sobre copias de los demos de KiCad). Probado con `claude -p --plugin-dir plugins/hardware` sobre una copia del demo `pic_programmer` con git: `/hardware:reglas jlcpcb` muestra 7 mínimos y 7 recomendados con su fuente y pide el OK sin escribir; `/hardware:fabricar` corre ERC y DRC, se detiene con 98 avisos (librerías de huellas que faltan en el demo y serigrafía sobre pads) y pide aceptarlos sin pasar `--aceptar-avisos`. Arreglados al simplificar: `fabricar` terminaba con un traceback si el fabricante no publica la combinación de la placa, y no usaba el cobre indicado con `reglas --cobre` (ahora lo lee del `.kicad_dru`); cada arreglo tiene su prueba, que falla si se quita el arreglo. Arreglado tras el revisor (reproducido con `kicad-cli` real): un `.kicad_pro` con la severidad de `track_width` en `warning` o `ignore` dejaba fabricar con pistas bajo el mínimo del fabricante; ahora las pasadas de mínimos y recomendados fuerzan las severidades a `error`, vacían las exclusiones del DRC del proyecto y toda violación de un mínimo bloquea. También: `--rehacer` ya no borra la salida anterior si la nueva se detiene, `reglas --cobre` se niega si contradice el stackup, `pista --clase` rechaza comillas, `resumen.md` lista los avisos aceptados y la plantilla `.gitignore` de la capa ignora `fabricacion/` (núcleo 0.5.3). Pruebas de mutación: quitar cada arreglo hace fallar su prueba, salvo contar todo `v_min` como error, que es una segunda defensa redundante con las severidades forzadas. Lint y formato: no verificados, no hay herramienta instalada. No verificado: que KiCad conserve el bloque del arnés tal cual al guardar desde Board Setup (si lo reformatea, `fabricar` diría que no corresponde; necesita la interfaz gráfica), la ruta con avisos aceptados desde el skill (sí la cubre `test_fabricar`), el skill en VSCode y que las páginas de los fabricantes sigan iguales después del 2026-11-26
+
+
+<a id="a-11"></a>
+
+### A-11: Esqueleto de proyecto y arranque guiado (`/arnes:iniciar`): contexto que no deja diverger el proyecto, requisitos, plan, estrategia de pruebas y agente `probador`, igual con cero, una o todas las capas. Va antes de A-06 a A-08
+
+- **Estado:** Hecha, falta el merge (núcleo 0.6.0)
+- **Fase:** F-2
+- **Requisitos:** R-05, R-06, R-07 (ver `Docs/requisitos.md`)
+
+Pedida por el responsable el 2026-11-27 para escalar su emprendimiento: todo proyecto, de cliente o propio, arranca con el mismo esqueleto, sin importar qué capas use. Absorbe la propuesta de estrategia de pruebas (el ID A-09 queda sin usar).
+
+#### Qué se construye
+1. **Esqueleto de proyecto** (plantillas del núcleo, en `plugins/arnes/skills/capas/plantillas/`):
+   - `Docs/contexto.md`, **el corazón del proyecto**, que reemplaza a `vision.md`. Empieza con un bloque **"Norte"** de pocas líneas: qué es, para quién, qué problema resuelve, qué **no** es y cómo se sabe que salió bien. Después vienen problema, usuarios, propuesta de valor, alcance (entra y no entra), restricciones, criterios de éxito medibles y principios no negociables. La sección **"Cliente"** (cliente, entregables, alcance contratado, criterios de aceptación y fechas) solo aparece en proyectos para un cliente.
+   - `Docs/requisitos.md`: R-01…, cada uno con prioridad, origen (contexto o cliente) y cómo se verifica.
+   - `Docs/plan.md`: fases e hitos, y tareas con una columna **Requisito** (a cuál sirve cada una).
+   - `Docs/pruebas.md`: niveles (unitarias, integración, sistema o banco, aceptación), comandos, convenciones de pruebas robustas, la tabla requisito → prueba y qué no se puede verificar (por ejemplo, lo que necesita hardware).
+   - `Docs/decisiones.md`, igual que hoy.
+   - `CLAUDE.md`: reglas propias del proyecto, comandos y definición de terminado. Remite a `Docs/contexto.md` y exige que toda tarea cite su requisito.
+   - Las capas activas agregan sus secciones encima, como hoy.
+2. **Arranque guiado `/arnes:iniciar`** (skill del núcleo):
+   - **"Lo tengo claro":** el responsable redacta su proyecto. Claude lo reparte en las secciones del esqueleto, pregunta solo lo que falta o es ambiguo, pregunta si es para un cliente o propio, recomienda capas y muestra el borrador.
+   - **"No lo tengo claro":** Claude lo ayuda a definirlo por etapas (problema, usuario, valor, alcance, restricciones, éxito) hasta que el Norte queda firme. Después sigue como en el caso anterior.
+   - **Con el OK:** Claude escribe el borrador en un JSON temporal, y `arnes.py iniciar` lo vuelca en las plantillas y activa las capas. Así todo cambio sigue pasando por `arnes.py` y se puede probar.
+   - **Proyecto que ya existe:** nunca sobrescribe. Propone lo que falta, y si hay `vision.md` sin `contexto.md`, propone pasarlo.
+3. **Disparo al abrir la sesión:** un hook `SessionStart` nuevo, solo del núcleo (`hooks/contexto.py`; no va en `anunciar.py`, que se copia a todos los plugins). Si el proyecto no tiene `Docs/contexto.md`, le indica a Claude que ofrezca `/arnes:iniciar` antes que nada; el responsable puede decir que no. Si lo tiene, inyecta el bloque Norte, con un límite de tamaño. No actúa en la carpeta personal, en `/` ni en el repo del arnés.
+4. **Que el proyecto no diverja:**
+   - El revisor agrega una revisión: si el cambio se sale del alcance o va contra lo que el proyecto no es, y si la tarea cita un requisito.
+   - Claude advierte antes de planear una tarea que no sirve a ningún requisito.
+5. **Agente `probador`** (núcleo): diseña y escribe las pruebas de una tarea a partir de `Docs/pruebas.md` y los requisitos, y actualiza la tabla requisito → prueba. El cierre queda: probador → verificador → simplificador → revisor.
+6. `/arnes:capas` sigue manejando las capas. Si falta el esqueleto, remite a `/arnes:iniciar`.
+
+#### Verificación
+- Pruebas unitarias de `arnes.py iniciar` (volcado del JSON, sección Cliente solo cuando corresponde, no sobrescribir, migración desde `vision.md`) y del hook (sin contexto, con contexto, límite de tamaño, carpetas excluidas).
+- `claude -p` en proyectos de prueba en el scratchpad, con los dos caminos ("claro" y "no claro"), un proyecto de cliente, uno propio y uno que ya existe.
+- El selector de preguntas solo se puede probar en una sesión interactiva: lo prueba el responsable en VSCode.
+
+#### Fuera de alcance
+- Gestión comercial (cotizaciones, facturación, contratos).
+- El contenido de las capas `software`, `ia` y `sistema` (A-06 a A-08).
+- Migrar automáticamente los proyectos que ya existen: solo se propone.
+
+#### Cierre y verificación
+`./pruebas.sh` en verde (193 pruebas: 23 del hook `contexto.py`, 23 de `esqueleto.py` y `arnes.py iniciar`, y la de `estado` sin contexto). Cierre: probador → verificador → simplificador → revisor. **Primera tarea real del `probador`** (corrido con `claude -p` porque esta sesión no lo tenía cargado): agregó 8 pruebas, mutó 11 puntos y encontró que el aviso de «Norte sin llenar» se perdía tras el recorte y saltaba con cualquier «...» del texto; arreglado. **Arreglado tras el revisor y el simplificador:** `tipo` que no es texto y borrador que no está en UTF-8 daban traceback; con `--escribir`, las capas se activaban aunque fallara crear el esqueleto (ahora se activan después); el simulacro mostraba capas distintas de las que se escriben; el Norte aceptaba «...» como contenido; la revisión de datos personales solo veía correos en Cliente (ahora correos y teléfonos en todo el borrador; los nombres no se pueden detectar y lo dice el skill); el hook trataba una subcarpeta como otro proyecto (ahora sube hasta la carpeta con `.git`); el skill no borraba el temporal si no había OK. Cada arreglo tiene su prueba y las mutaciones del hook y de teléfonos fallan. **Probado con `claude -p` en proyectos del scratchpad:** (1) carpeta sin contexto: Claude ofrece `/arnes:iniciar` en una línea y hace lo pedido; (2) proyecto con contexto: al pedir planear una app móvil que está en «No entra», Claude cita el Norte y el alcance, no la planea y propone anotarla en Propuestas; (3) `/arnes:iniciar` «lo tengo claro» con un cliente: arma y valida el borrador sin escribir, recomienda capas, pregunta lo que falta y, con el OK (`--continue`), escribe el esqueleto, la sección Cliente con roles y las capas; borra el borrador temporal; (4) «no lo tengo claro»: empieza por la etapa del problema con opciones, sin escribir nada; (5) `arnes:probador` aparece entre los subagentes. Arreglado al probar: `test_esqueleto.py` dejaba un `*-borrador.json` en `/tmp` por cada corrida (la limpieza usaba `proyecto/..` después de borrar el proyecto). No verificado: el selector de preguntas (AskUserQuestion) en VSCode, el agente `probador` sobre una tarea real (se verá en el proyecto piloto) y lint y formato (no hay herramienta; el verificador lo marca como lo único no verificado). Al hacer el merge: `claude plugin update arnes@claude-code-harness` en cada computador que no lea el marketplace desde esta carpeta
+
+
+<a id="a-13"></a>
+
+### A-13: Documentación del arnés con su propio esqueleto
+
+- **Estado:** Hecha, falta el commit
+- **Fase:** F-2
+- **Requisitos:** R-05, R-06 (ver `Docs/requisitos.md`)
+
+#### Qué se construye
+Pedida por el responsable el 2026-12-02, antes de arrancar el piloto: "una buena estructura y documentación para un proyecto escalable y robusto". El arnés exige a los proyectos un esqueleto que él mismo no tenía. Esta tarea se lo da:
+
+- `CLAUDE.md` en la raíz del repo: qué es, reglas propias de este repo, comandos, definición de terminado y lo que no se toca.
+- `Docs/contexto.md`: el Norte del arnés. Para quién y qué no es los eligió el responsable; el resto sale del README y del plan.
+- `Docs/requisitos.md` (R-01 a R-14), `Docs/pruebas.md` (niveles, convenciones y requisito → prueba) y `Docs/decisiones.md` (D-1 a D-4 y el registro).
+- `Docs/plan.md` pasa a ser un índice: fases, tabla de tareas con su requisito, riesgos y propuestas.
+- `Docs/tareas/A-xx.md`: un archivo por tarea, con lo que se construye, la verificación prevista y el cierre, movidos del plan sin reescribirlos.
+- `Docs/arquitectura.md`: cómo está hecho y cómo se usa el arnés (la parte "Plan A-02 a A-08" del plan anterior).
+- README: sección de documentación con estos archivos.
+
+La migración la hizo un script (no versionado) que parte el plan anterior por encabezados y filas de tabla. Después se comprobó con otro script (y el revisor repitió la comparación) que no se perdió contenido del plan anterior. Los únicos cambios a propósito: los encabezados cambiaron de nivel o de nombre, "Ver Detalle de A-04" pasó a "Ver más abajo en este archivo", y el bloque "Estructura del repo" de `arquitectura.md` se reescribió porque citaba `revision.md` y una carpeta `plantillas/` en la raíz que no existen.
+
+#### Verificación prevista
+- Ninguna línea con contenido del `Docs/plan.md` anterior falta en los documentos nuevos (comprobación con un script).
+- Los enlaces entre documentos apuntan a archivos que existen.
+- `./pruebas.sh` en verde (no cambia código).
+- El revisor confirma que los documentos dicen la verdad del repo.
+
+#### Cierre y verificación
+- Comparación por script del plan anterior (`git show HEAD:Docs/plan.md`) contra los documentos nuevos: no falta contenido, salvo los cambios a propósito descritos arriba. El revisor repitió la comparación por su cuenta y obtuvo lo mismo.
+- Enlaces: ninguno roto en `README.md`, `CLAUDE.md` ni `Docs/`.
+- `./pruebas.sh` en verde (193 pruebas; la tarea no cambia código ni plugins, así que no sube versiones).
+- Cierre: revisor (sin hallazgos importantes; 6 menores corregidos: arquitectura que todavía nombraba `vision.md`, dos referencias que se rompieron al mover secciones, la propuesta "Plan más liviano" que seguía abierta, la frase de la migración y las pruebas de `kicad-cli` que se saltan sin KiCad). Probador y simplificador no aplican: no hay código nuevo.
+- No verificado: cómo se ven las tablas en GitHub.
