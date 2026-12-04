@@ -66,7 +66,7 @@ Para cambiar las capas después, o para quitar alguna, se vuelve a escribir `/ar
 | `arnes` (núcleo) | — | Agentes probador, verificador, simplificador y revisor. Arranque guiado `/arnes:iniciar` y Norte del proyecto al abrir la sesión (hook `contexto.py`). Comandos `/arnes:capas` (menú) y `/arnes:firmware`, `/arnes:hardware`, `/arnes:software`, `/arnes:ia`, `/arnes:sistema` (atajos). Hook de protección de hardware (ver decisión D-2) |
 | `firmware` | `arnes` (núcleo) | Reglas: no grabar ni tocar fuses sin OK, archivos generados de CubeMX, `sdkconfig` y Kconfig. Lista de revisión: `volatile`, ISR, pila, watchdog, endianness, timeouts de buses y estado seguro. Verificación: warnings como error, análisis estático y presupuesto de flash/RAM. El simplificador no toca drivers ni ISR sin OK |
 | `hardware` | `arnes` (núcleo) | Reglas: límites eléctricos, huellas y capacidades del fabricante con fuente; no editar `.kicad_*` a mano salvo que se pida (un hook pide confirmación); ERC, DRC con paridad y BOM con `kicad-cli`; ERC/DRC en verde no es "funciona"; fabricación desde una versión con commit; seguridad física. Lista de revisión de esquemático y PCB y reglas para los agentes |
-| `software` | `arnes` (núcleo) | Reglas: sin medición no hay optimización (antes y después, mismas condiciones, números) y benchmarks reproducibles. Lista de revisión: concurrencia, memoria, complejidad y portabilidad x86/ARM64 |
+| `software` | `arnes` (núcleo) | Reglas con su fuente (A-06): bases de datos y migraciones, despliegue e infraestructura, secretos, automatización de procesos de la empresa, dependencias, optimización con medición y verificación. Hook `proteger_software.py` (`PreToolUse` sobre Bash): pide confirmación ante SQL destructivo, migraciones, despliegues, borrar volúmenes de Docker y publicar paquetes; un simulacro no pregunta. Lista de revisión: datos, secretos, entradas, errores, procesos, concurrencia, dependencias, rendimiento y portabilidad |
 | `ia` | `arnes` (núcleo) | Reglas: seguridad MCP (prompt injection, permisos mínimos de herramientas, secretos), evals aparte de las pruebas con mocks, no versionar pesos ni datasets, costo de las llamadas |
 | `sistema` | las cinco | Solo lo que une las capas: el protocolo entre capas tiene una única fuente (esquema) y se versiona; cambiar un lado obliga a cambiar el otro en la misma tarea; matriz de compatibilidad de versiones; pruebas de integración y HIL; trazabilidad de requisitos entre capas |
 
@@ -80,7 +80,7 @@ Según la documentación oficial de plugins, el `CLAUDE.md` que está dentro de 
 - **Confirmado en la documentación (A-02):** los subagentes cargan toda la jerarquía de `CLAUDE.md` (usuario y proyecto). No está documentado que reciban el contexto del `SessionStart`. Por eso las listas de revisión **van al `CLAUDE.md` del proyecto**, y el plugin no las inyecta.
 
 ## Estructura del repo
-Estado al 2026-12-02 (A-13). Las capas `software`, `ia` y `sistema` todavía son esqueletos.
+Estado al 2026-12-04 (A-06). Las capas `ia` y `sistema` todavía son esqueletos.
 
 ```
 .claude-plugin/marketplace.json     # lista los 6 plugins
@@ -90,7 +90,7 @@ plugins/
               skills/capas/ (arnes.py, esqueleto.py, plantillas/) · skills/iniciar/ · un skill por capa
   firmware/   reglas.md · hooks/ (anunciar.py, proteger_generados.py)
   hardware/   reglas.md · hooks/ (anunciar.py, proteger_kicad.py) · skills/reglas/ y skills/fabricar/
-  software/   reglas.md · hooks/anunciar.py (esqueleto)
+  software/   reglas.md · hooks/ (anunciar.py, proteger_software.py)
   ia/         reglas.md · hooks/anunciar.py (esqueleto)
   sistema/    reglas.md · hooks/anunciar.py (esqueleto; depende de las otras capas)
 global/CLAUDE.md                    # reglas generales (enlazado a ~/.claude/CLAUDE.md)

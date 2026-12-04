@@ -1,6 +1,6 @@
 {
   "name": "arnes",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Núcleo del arnés: arranque guiado /arnes:iniciar (contexto, requisitos, plan y pruebas) y Norte del proyecto al abrir la sesión; comandos /arnes:capas y atajos /arnes:firmware, /arnes:hardware, /arnes:software, /arnes:ia y /arnes:sistema para elegir capas por proyecto; agentes probador, verificador, simplificador y revisor; y protección de hardware al grabar firmware.",
   "author": {
     "name": "jhogarciacu"

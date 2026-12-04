@@ -5,8 +5,8 @@
      Cada tarea tiene un ancla fija (#a-01, #s-1) para enlazarla. Una tarea nueva se agrega en su grupo. -->
 
 - **Siguiente:** [S-1](#s-1) · [A-14](#a-14)
-- **Después del piloto (o con él):** [A-12](#a-12) · [A-06](#a-06) · [A-07](#a-07) · [A-08](#a-08)
-- **Hechas:** [A-01](#a-01) · [A-02](#a-02) · [A-03](#a-03) · [A-04](#a-04) · [A-05](#a-05) · [A-10](#a-10) · [A-11](#a-11) · [A-13](#a-13)
+- **Después del piloto (o con él):** [A-12](#a-12) · [A-07](#a-07) · [A-08](#a-08)
+- **Hechas:** [A-01](#a-01) · [A-02](#a-02) · [A-03](#a-03) · [A-04](#a-04) · [A-05](#a-05) · [A-10](#a-10) · [A-11](#a-11) · [A-13](#a-13) · [A-06](#a-06)
 
 ## Siguiente
 
@@ -310,18 +310,56 @@ Pedida por el responsable el 2026-12-02, después de la revisión del rumbo del 
 
 <a id="a-06"></a>
 
-### A-06: Plugin `software`
+### A-06: Capa `software` completa y hook de datos y despliegue
 
-- **Estado:** Pendiente
-- **Fase:** F-3
-- **Requisitos:** R-13 (ver `Docs/requisitos.md`)
+- **Estado:** Hecha, falta el commit
+- **Fase:** F-3 (adelantada el 2026-12-04)
+- **Requisitos:** R-13 (ajustado: fuente oficial o regla acordada, confirmada en un proyecto real)
+- **Rama:** `A-06/capa-software`, sobre A-13
+
+Pedida con urgencia por el responsable el 2026-12-04: va a empezar un proyecto de software y lo quiere con la capa lista. Ese proyecto es el caso real que confirma o ajusta las reglas (R-13). Cambio de orden y de R-13 aprobados por el responsable (ver `Docs/decisiones.md`).
 
 #### Qué se construye
-Plugin `software`
+| Archivo | Qué |
+|---|---|
+| `plugins/software/reglas.md` | Reglas: datos y bases de datos (SQL destructivo con OK, producción solo lectura, respaldo probado, esquema solo por migraciones, migraciones con vuelta atrás, datos sintéticos), despliegue (OK, simulacro primero, desde git, configuración por entorno), secretos, automatización de procesos de la empresa (simulacro, idempotencia, registro), código y dependencias, optimización y verificación por lenguaje |
+| `plugins/software/hooks/proteger_software.py` | Hook `PreToolUse` sobre Bash: **pide confirmación** ante SQL destructivo (también dentro de `-c "…"`, heredocs y los `.sql` que recibe un cliente), migraciones (alembic, Django, Prisma, Rails, Laravel, knex, Sequelize, TypeORM, sqlx, diesel, goose, golang-migrate, dbmate, Flyway, Liquibase, Atlas, Supabase), despliegue (Terraform/OpenTofu, Pulumi, CDK, kubectl, Helm, Ansible, gcloud, aws, az y plataformas), borrar volúmenes de Docker, publicar paquetes y scripts u objetivos con nombre de despliegue (`npm run deploy`, `make migrate`). Un simulacro no pregunta; los programas de solo texto (`git`, `grep`, `echo`, `cat`) se ignoran |
+| `plugins/software/hooks/test_proteger_software.py` | Pruebas del hook |
+| `plugins/arnes/skills/capas/plantillas/capas/software.md` | Lista de revisión con comandos a rellenar (pruebas, base de pruebas, migraciones, despliegue y vuelta atrás) y reglas para los agentes |
+| Versiones | `software` 0.2.0 y `arnes` 0.6.1 (cambió su plantilla) |
 
-#### Verificación prevista
-Igual que A-03
+**No entra:** push a la rama principal y commit de `.env` (S1-08), herramientas `/software:…` (esperan un caso real), y la automatización industrial (A-15).
 
+#### Verificación y cierre
+- **Pruebas:** `python3 -m unittest discover -s plugins/software/hooks` → 53 pruebas en verde. Las demás carpetas también pasan: herramientas 18, `arnes/hooks` 40, `arnes/skills/capas` 71, `firmware/hooks` 20, `hardware/hooks` 8.
+- **`./pruebas.sh` no termina en verde** por `test_fabricar` (hardware). El verificador lo confirmó: falla igual sobre una copia limpia del commit de A-13, y A-06 no toca hardware. Queda en Propuestas del plan. Como el script se detiene en la primera carpeta que falla, las de después se corrieron una por una.
+- **Mutación:** el probador hizo 24 mutaciones y sus pruebas atraparon 23. La que sobrevive es el límite de profundidad, una mutación equivalente: el texto se acorta en cada nivel. Además, se hicieron 12 mutaciones de los arreglos posteriores y se atraparon las 12.
+- **`claude plugin validate`** del marketplace, `software` y `arnes`: pasa (solo los avisos de licencia e ícono del directorio público).
+- **`claude -p --plugin-dir plugins/software`** en una carpeta del scratchpad, con `--allowedTools Bash`:
+  - `terraform apply -auto-approve` no se ejecutó: el hook pidió confirmación con su motivo y, sin nadie que la diera, quedó denegado aunque Bash estaba permitido.
+  - `echo hola` corrió sin preguntar.
+  - Repetido con el hook final, en otra carpeta: `cat borrar.sql | psql` (con un `DROP` en el archivo) quedó frenado con su motivo; `npm run dev` y `kubectl rollout status` se intentaron ejecutar sin preguntar.
+- **Arreglado tras el probador** (8 errores, cada uno con su prueba):
+  - el `WHERE` de otro `-c`, de un comentario o de una subconsulta eximía a un `DELETE` o `UPDATE`;
+  - no se veía el SQL que llega por tubería (`cat x.sql | psql`, `echo … | psql`, `cat <<EOF | psql`) ni el `.sql` dentro de `bash -c`;
+  - la marca de un heredoc y `dropdb --help` preguntaban;
+  - preguntaban la ayuda (`-h`, `--help`), `ansible --syntax-check`, `docker … --dry-run` y `make -n`.
+- **Arreglado tras el revisor:**
+  - `EXPLAIN ANALYZE` con `DELETE`/`UPDATE`: el hook ahora pregunta, y la regla dice que esas sentencias van dentro de `BEGIN; … ROLLBACK;`;
+  - borrados que no se detectaban: `ALTER TABLE … DROP` sin `COLUMN`, `DELETE`/`UPDATE` de varias tablas de MySQL, `remove({})`, `pg_restore --clean`, `mongorestore --drop`, `prisma db execute` y `npm unpublish`;
+  - consultas que preguntaban de más: `kubectl rollout status`/`history`, `db:migrate:status`, `migrate:status`, `sqlflush`, `alembic --sql`, `fly scale show`, `aws … list-*`, `cargo test publish`, `npm run reset-cache`, `make release-notes`, `helm diff` y los comentarios de shell;
+  - mensajes de `az group create` y `supabase functions deploy`;
+  - cada regla cita su fuente (`[Fx]` o `[acordada]`);
+  - `Docs/arquitectura.md` y la tabla de pruebas, al día;
+  - nombres de prueba engañosos.
+- **Simplificador:** se aplicó todo lo que propuso: una sola regla para pares de palabras (prisma, sqlx, diesel, supabase), la elección del script en `_publicar_js`, el `return` repetido de `main`, un comentario y los nombres de prueba. El comportamiento no cambia: lo comparó en 75 789 comandos.
+- **Límites conocidos (preguntan de más, nunca bloquean):** `find -exec`, `awk` y `xargs` no se tratan como de solo texto, y el texto libre entre comillas que nombra un comando (`node avisar.js "ya hice terraform apply"`) pregunta. Por diseño, `prisma migrate dev` y `manage.py migrate` preguntan también en local, hasta que el proyecto real diga otra cosa.
+- **No verificado:**
+  - el diálogo de confirmación en una sesión interactiva y en VSCode (lo prueba el responsable);
+  - que Claude obedezca las reglas escritas (no hay evals);
+  - lint y formato (no hay herramienta; S1-03);
+  - ARM64;
+  - las fuentes F1 a F12: se citan de la documentación oficial, pero no se volvieron a consultar en línea en esta tarea. El proyecto real debe confirmarlas.
 
 <a id="a-07"></a>
 

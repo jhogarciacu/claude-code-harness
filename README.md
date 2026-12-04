@@ -4,10 +4,10 @@ Arnés de trabajo propio para Claude Code. Tiene un **núcleo** que se instala u
 
 | Plugin | Estado | Qué trae |
 |---|---|---|
-| `arnes` (el núcleo) | ✅ 0.6.0 | Arranque guiado `/arnes:iniciar` (esqueleto de proyecto con contexto, requisitos, plan y pruebas) y Norte del proyecto al abrir cada sesión; comandos `/arnes:capas` y atajos por capa; agentes probador, verificador, simplificador y revisor; protección de hardware al grabar firmware y anuncio "Arnés activo" |
+| `arnes` (el núcleo) | ✅ 0.6.1 | Arranque guiado `/arnes:iniciar` (esqueleto de proyecto con contexto, requisitos, plan y pruebas) y Norte del proyecto al abrir cada sesión; comandos `/arnes:capas` y atajos por capa; agentes probador, verificador, simplificador y revisor; protección de hardware al grabar firmware y anuncio "Arnés activo" |
 | `firmware` | ✅ 0.2.0 | Reglas y lista de revisión de firmware: datasheet, grabación segura, archivos generados, código sensible y verificación según la herramienta (ESP-IDF, PlatformIO, Zephyr, CMake/Make). Pide confirmación antes de editar archivos generados (`sdkconfig`, `.ioc`, `*.pb.c`, HAL, build) y, en CubeMX, solo fuera de `USER CODE` |
 | `hardware` | ✅ 0.3.0 | Reglas y lista de revisión de hardware: límites eléctricos y huellas con fuente, ERC/DRC y BOM con `kicad-cli`, fabricación y seguridad física. Comandos `/hardware:reglas` (reglas de JLCPCB y PCBWay en el `.kicad_dru` y ancho de pista por corriente) y `/hardware:fabricar` (Gerber, taladro, posiciones, BOM y `.zip` desde un commit, con ERC y DRC antes). Pide confirmación antes de editar a mano archivos de KiCad (`.kicad_sch`, `.kicad_pcb`, librerías, `.kicad_pro`) y salidas de fabricación |
-| `software` | 🟡 esqueleto 0.1.0 (A-06) | Optimización con medición, benchmarks y portabilidad |
+| `software` | ✅ 0.2.0 | Reglas y lista de revisión de software: bases de datos y migraciones, despliegue e infraestructura, secretos, automatización de procesos de la empresa, dependencias, optimización con medición y verificación según el lenguaje. Pide confirmación antes de SQL destructivo (`DROP`, `TRUNCATE`, `DELETE`/`UPDATE` sin `WHERE`), migraciones, despliegues (Terraform, kubectl, Helm, nubes y plataformas), borrar volúmenes de Docker y publicar paquetes; un simulacro (`--dry-run`, `--check`) no pregunta |
 | `ia` | 🟡 esqueleto 0.1.0 (A-07) | Seguridad MCP, evals, datasets y costos |
 | `sistema` | 🟡 esqueleto 0.1.0 (A-08) | Proyecto completo: activa las cuatro capas y agrega el contrato entre capas |
 

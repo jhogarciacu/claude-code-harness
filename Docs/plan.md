@@ -11,7 +11,7 @@
 |---|---|---|---|---|
 | F-1 | Núcleo y capas de bajo nivel: capas por proyecto, protección del hardware, `firmware` y `hardware` completas | A-01 a A-05 y A-10 fusionadas en `main` | R-01 a R-04, R-08 a R-12 | Construida; faltan los merge de A-03, A-05 y A-10 |
 | F-2 | Esqueleto de proyecto: todo proyecto (y el propio arnés) arranca con contexto, requisitos, plan y pruebas | A-11 y A-13 fusionadas; el arnés usa su propio esqueleto | R-05 a R-07 | En curso |
-| F-3 | Piloto y capas restantes: `software`, `ia` y `sistema` salen de un proyecto real | Piloto (A-12) cerrado y A-06 a A-08 terminadas | R-13, E-01 | Pendiente |
+| F-3 | Piloto y capas restantes: `software`, `ia` y `sistema` salen de un proyecto real | Piloto (A-12) cerrado y A-06 a A-08 terminadas | R-13, E-01 | En curso: A-06 adelantada (2026-12-04) |
 | F-4 | Robustez: lo que salga de las propuestas aprobadas (modo automático, lint, instalación estable, evals) | Se define al aprobar las propuestas | R-02, R-09, R-14 | Sin tareas todavía |
 
 ## Tareas
@@ -22,7 +22,7 @@
 | A-03 | [Capa `firmware` completa y hook de archivos generados](tareas.md#a-03) | F-1 | R-03, R-04 | Hecha, falta el merge |
 | A-04 | [Comandos `/arnes:capas` y atajos por capa, y esqueleto de las cinco capas (va antes que A-03)](tareas.md#a-04) | F-1 | R-01, R-10 | Terminada (PR #3) |
 | A-05 | [Capa `hardware` completa y hook de archivos de KiCad](tareas.md#a-05) | F-1 | R-03, R-04 | Hecha, falta el merge |
-| A-06 | [Plugin `software`](tareas.md#a-06) | F-3 | R-13 | Pendiente |
+| A-06 | [Capa `software` completa y hook de datos y despliegue](tareas.md#a-06) | F-3 | R-13 | Hecha, falta el commit |
 | A-07 | [Plugin `ia`](tareas.md#a-07) | F-3 | R-13 | Pendiente |
 | A-08 | [Plugin `sistema` (todas las áreas + contrato entre capas)](tareas.md#a-08) | F-3 | R-13 | Pendiente |
 | A-10 | [Capa `hardware` robusta](tareas.md#a-10) | F-1 | R-08 | Hecha, falta el merge |
@@ -34,7 +34,7 @@
 
 - El ID A-09 quedó sin usar: lo absorbió A-11.
 - **Orden actualizado (decisión del responsable):** A-04 va primero. Crea `/arnes:capas` y el esqueleto de las cinco capas, y después A-03, A-05, A-06, A-07 y A-08 completan el contenido de cada capa sin cambiar cómo se activan.
-- **Orden de ahora:** cerrar lo hecho con un solo PR desde A-13 (fusiona A-03, A-05, A-10, A-11 y A-13) → sprint [S-1](tareas.md#s-1) (A-14 y las propuestas que no dependen del piloto) → S-2: piloto (A-12) con A-06 y A-07.
+- **Orden de ahora:** cerrar lo hecho con un solo PR desde A-13 (fusiona A-03, A-05, A-10, A-11 y A-13) → sprint [S-1](tareas.md#s-1) (A-14 y las propuestas que no dependen del piloto) → S-2: piloto (A-12) con A-07. **Cambio (2026-12-04, responsable):** A-06 se adelanta porque el responsable empieza un proyecto de software, que hace de caso real para confirmar sus reglas.
 - **Una tarea a la vez:** cada tarea tiene su rama `A-xx/<descripción>`, un commit con su ID y se cierra con probador → verificador → simplificador → revisor. Al cerrarla se actualizan aquí su estado y en su archivo la verificación.
 
 ## Riesgos
@@ -65,6 +65,7 @@
 - **Opciones de `kicad-cli` de A-05:** confirmar con `kicad-cli sch erc -h` y `kicad-cli sch export bom -h` (ya hay KiCad 10.0.8 instalado) las opciones que A-05 tomó de la documentación.
 - **Lint y formato de Python:** no hay ningún linter ni formateador instalado, así que "lint y formato en verde" no se puede verificar. Propuesta: elegir uno (por ejemplo `ruff`, que hace las dos cosas) y agregarlo a `pruebas.sh`.
 
+- **`test_fabricar` en rojo (encontrado en A-06, 2026-12-04):** falla `assertIn("lib_footprint_issues", resumen)`: con `kicad-cli` 10.0.8, el DRC del demo `pic_programmer` ya no reporta huellas de librería faltantes (solo 13 `silk_over_copper`). Falla igual sobre el commit de A-13, así que es previa a A-06. Probablemente cambió la instalación de KiCad o sus librerías; hay que revisar la prueba, no el código. Mientras tanto, `./pruebas.sh` no queda en verde.
 - **Norte del propio arnés al abrir la sesión (encontrado en A-13):** `hooks/contexto.py` no actúa en el repo del arnés, así que aquí no inyecta el Norte, aunque el repo ya tiene `Docs/contexto.md`. Hoy lo cubre el `CLAUDE.md` del repo, que remite al contexto. Opción: excluir el repo solo de la oferta de `/arnes:iniciar` y sí inyectar su Norte.
 
 ### Revisión del rumbo del arnés (2026-12-02)

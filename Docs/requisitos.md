@@ -17,7 +17,7 @@
 | R-10 | Funciona en la terminal y en la extensión de VSCode | Restricción | Debe | Usuarios | `claude -p` en la terminal; el responsable prueba en VSCode | Parcial: se prueba por tarea |
 | R-11 | Respuestas, documentación, comentarios y logs en español | Restricción | Debe | Restricciones | Revisor en cada tarea | Verificado por revisión |
 | R-12 | La estructura del arnés es válida: marketplace, manifiestos, hooks y copias compartidas iguales | No funcional | Debe | Principios | `herramientas/validar.py` dentro de `./pruebas.sh`, y `claude plugin validate` | Verificado (A-02) |
-| R-13 | Las capas `software`, `ia` y `sistema` tienen reglas, revisión y herramientas sacadas de casos reales del piloto | Funcional | Debe | E-01, E-03 | Cada regla cita el caso de la bitácora del piloto que la motivó | Pendiente (A-06 a A-08, A-12) |
+| R-13 | Las capas `software`, `ia` y `sistema` tienen reglas, revisión y protección con fuente (documentación oficial o regla acordada), y un proyecto real las confirma o ajusta | Funcional | Debe | E-01, E-03 | `software`: `test_proteger_software.py` con mutación y `claude -p`; cada regla de `reglas.md` dice su fuente, y el primer proyecto de software anota qué se confirmó o cambió. `ia` y `sistema`: igual, con el piloto | Parcial: `software` construida (A-06), falta confirmarla en un proyecto real; `ia` y `sistema` pendientes (A-07, A-08) |
 | R-14 | Instalar y actualizar el arnés en otro computador es reproducible, y lo instalado no cambia al trabajar en una rama del arnés | No funcional | Debería | Riesgos | Instalación en un segundo equipo siguiendo el README | Pendiente (propuesta "Instalación estable") |
 
 - **Tipo:** Funcional, No funcional (rendimiento, seguridad, consumo…) o Restricción.
