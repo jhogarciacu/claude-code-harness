@@ -112,7 +112,8 @@ plugins/<plugin>/                 # cada plugin: .claude-plugin/plugin.json, age
 global/CLAUDE.md                  # reglas generales (enlazado a ~/.claude/CLAUDE.md)
 herramientas/validar.py           # valida marketplace, manifiestos, hooks y copias compartidas
 pruebas.sh                        # corre todas las verificaciones
-Docs/plan.md                      # tareas, verificación y decisiones
+CLAUDE.md                         # reglas de trabajo en este repo
+Docs/                             # documentación del arnés (ver abajo)
 ```
 Antes de cada commit: `./pruebas.sh`
 
@@ -121,5 +122,15 @@ Antes de cada commit: `./pruebas.sh`
 - Los plugins: `git pull` y después, en bash, `claude plugin update <plugin>@claude-code-harness` (por ejemplo `arnes`). Abre una conversación nueva para que cargue. Sube la `version` del `plugin.json` del plugin que cambie.
 - **Cuidado con las ramas:** el marketplace se lee de esta carpeta, así que los plugins cargan desde la rama que tengas activa.
 
-## Plan
-Las tareas y decisiones del arnés están en [Docs/plan.md](Docs/plan.md).
+## Documentación
+El arnés usa el mismo esqueleto que exige a los proyectos:
+
+| Documento | Qué tiene |
+|---|---|
+| [Docs/contexto.md](Docs/contexto.md) | El Norte: qué es el arnés, para quién, qué no es y cuándo sale bien |
+| [Docs/requisitos.md](Docs/requisitos.md) | Requisitos R-01…, con cómo se verifica cada uno |
+| [Docs/plan.md](Docs/plan.md) | Fases, tareas (índice), riesgos y propuestas |
+| [Docs/tareas.md](Docs/tareas.md) | Todas las tareas en un archivo: qué se construye, verificación prevista y cierre |
+| [Docs/pruebas.md](Docs/pruebas.md) | Niveles de prueba, convenciones y la tabla requisito → prueba |
+| [Docs/decisiones.md](Docs/decisiones.md) | Decisiones con fecha y motivo |
+| [Docs/arquitectura.md](Docs/arquitectura.md) | Cómo está hecho el arnés y cómo llegan las reglas a Claude |

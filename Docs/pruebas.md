@@ -1,0 +1,49 @@
+# Pruebas: claude-code-harness
+
+<!-- La estrategia de pruebas del arnés. El agente probador la sigue al escribir las pruebas de cada tarea y el
+     verificador corre estos comandos. -->
+
+## Niveles
+| Nivel | Qué cubre | Comando | Cuándo se corre |
+|---|---|---|---|
+| Unitarias | Lógica de hooks y scripts (`unittest`, biblioteca estándar) | `./pruebas.sh` (descubre todo `test_*.py` en `herramientas/` y `plugins/`) | En cada cambio |
+| Estructura | Marketplace, manifiestos, hooks, copias de `anunciar.py` | `python3 herramientas/validar.py` (dentro de `./pruebas.sh`), `claude plugin validate .` y `claude plugin validate plugins/<plugin>` | En cada cambio de plugin |
+| Integración | Scripts con herramientas reales: `kicad-cli` 10 sobre copias de los demos de KiCad | Dentro de `./pruebas.sh` (`plugins/hardware/skills/fabricar`). **Sin `kicad-cli` 10 o sin los demos de KiCad, estas pruebas se saltan y `./pruebas.sh` igual sale en verde:** el informe tiene que decir si corrieron | En cada cambio de la capa `hardware` |
+| Sesión real | Claude Code cargando el arnés: anuncio de capas, hooks que piden confirmación, skills, agentes | `claude -p "…"` en carpetas de prueba del scratchpad, nunca en proyectos reales | Antes de cerrar cada tarea que toque comportamiento |
+| Aceptación | Uso interactivo en VSCode: selector de preguntas, flujo completo de un comando | Lo hace el responsable con los pasos que deja la tarea | Antes del merge, si la tarea lo pide |
+
+## Convenciones
+- Cada archivo de prueba vive junto a lo que prueba (`plugins/<plugin>/…/test_<módulo>.py`) y corre solo con `python3 -m unittest discover -s <carpeta>`.
+- Biblioteca estándar solamente: `unittest`, `tempfile`, `subprocess` y `unittest.mock`.
+- Deterministas e independientes: nada de red. Las carpetas temporales se borran, y ninguna prueba deja archivos fuera de su `TemporaryDirectory` (A-11 encontró una que dejaba `*-borrador.json` en `/tmp`).
+- Se prueban los bordes y los errores: entradas que no son JSON, que no están en UTF-8, tipos equivocados, rutas con byte nulo. Un hook sale con 0 y sin traceback.
+- **Mutación:** cada arreglo o regla de seguridad tiene una prueba que falla si se quita. Se comprueba mutando a mano y restaurando con Edit, nunca con `git checkout`/`restore`/`stash`.
+- `./pruebas.sh` sale con 1 si falla una prueba o si no se ejecuta ninguna.
+- Las pruebas con `claude -p` se anotan en el archivo de la tarea: el comando, la carpeta de prueba y lo que se observó.
+
+## Requisito → prueba
+| Requisito | Prueba(s) | Nivel | Estado |
+|---|---|---|---|
+| R-01 | `plugins/arnes/skills/capas/test_arnes.py` (`PruebasAplicar`, `PruebasAgregar`, `PruebasCLI`); `claude -p` de A-04 | Unitarias, sesión real | Pasa |
+| R-02 | `plugins/arnes/hooks/test_proteger_hardware.py` | Unitarias | Pasa |
+| R-03 | — (reglas escritas; obediencia sin prueba) | — | No verificable automáticamente hoy |
+| R-04 | `plugins/firmware/hooks/test_proteger_generados.py`, `plugins/hardware/hooks/test_proteger_kicad.py`; `claude -p` de A-03 y A-05 | Unitarias, sesión real | Pasa |
+| R-05 | `plugins/arnes/skills/capas/test_esqueleto.py`, `test_arnes.py`; `claude -p` de `/arnes:iniciar` (A-11) | Unitarias, sesión real | Pasa |
+| R-06 | `plugins/arnes/hooks/test_contexto.py`; `claude -p` con tarea fuera de alcance (A-11) | Unitarias, sesión real | Pasa |
+| R-07 | Uso en cada tarea (ver `Docs/tareas.md`) | Sesión real | Pasa desde A-11 |
+| R-08 | `plugins/hardware/skills/fabricar/test_fabricacion.py` | Unitarias, integración | Pasa en este equipo (`kicad-cli` 10.0.8); sin KiCad se saltan |
+| R-09 | — (revisión de imports por el revisor) | — | Parcial |
+| R-10 | `claude -p` por tarea; VSCode por el responsable | Sesión real, aceptación | Parcial |
+| R-11 | Revisor | — | Pasa por revisión |
+| R-12 | `herramientas/test_validar.py`, `herramientas/validar.py` | Unitarias, estructura | Pasa |
+| R-13 | — | — | Pendiente |
+| R-14 | — | — | Pendiente |
+
+## No verificable automáticamente
+| Requisito | Por qué | Cómo se verifica | Quién |
+|---|---|---|---|
+| R-03 | Que Claude cite fuentes y no invente depende del modelo, no de un script | Hoy, con la revisión de cada tarea. Propuesta: evals de comportamiento con `claude -p` sacadas de la bitácora del piloto | Responsable y revisor |
+| R-05, R-10 | El selector de preguntas (AskUserQuestion) solo existe en una sesión interactiva | Usar el comando en VSCode con los pasos de la tarea | Responsable |
+| R-09 | No hay equipo ARM64 en el banco | Correr `./pruebas.sh` en un equipo ARM64 (por ejemplo, una Raspberry Pi) | Responsable |
+| R-14 | Necesita un segundo computador | Instalar siguiendo el README | Responsable |
+| — | Lint y formato: no hay herramienta instalada | Propuesta "Lint y formato de Python" | — |
