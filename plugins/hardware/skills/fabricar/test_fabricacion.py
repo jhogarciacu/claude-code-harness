@@ -433,7 +433,8 @@ class PruebasKiCad(unittest.TestCase):
         self.assertEqual(correr_cli("--proyecto", proyecto, "reglas", "--fabricante", "jlcpcb", "--escribir")[0], 0)
         git(proyecto, "add", "-A")
         git(proyecto, "commit", "-qm", "reglas")
-        # La demo tiene avisos (bibliotecas de huellas que no están en este equipo): sin aceptarlos, no fabrica.
+        # La demo tiene avisos de DRC (cuáles, depende de la versión de KiCad y de sus bibliotecas instaladas):
+        # sin aceptarlos, no fabrica.
         codigo, salida, error = correr_cli("--proyecto", proyecto, "fabricar")
         self.assertEqual(codigo, 1, salida + error)
         self.assertIn("avisos", error)
@@ -456,7 +457,43 @@ class PruebasKiCad(unittest.TestCase):
         self.assertIn(f"Commit: `{commit}`", resumen)
         self.assertIn("Avisos aceptados por el responsable: sí", resumen)
         self.assertIn("## Avisos aceptados por el responsable", resumen)
-        self.assertIn("lib_footprint_issues", resumen)  # dice cuáles, no solo "sí"
+        # Dice cuáles, no solo "sí": cada aviso con su cantidad y su tipo, en su línea. Se cuentan aparte, desde
+        # los informes de esta misma corrida, para no fijar los de una instalación de KiCad.
+        def avisos_de(nombres, severidad=None, solo_reglas=False):
+            conteo, vistos = {}, set()
+            for nombre in nombres:
+                with open(os.path.join(final, "informes", nombre)) as f:
+                    informe = json.load(f)
+                todas = informe.get("violations", []) + informe.get("unconnected_items", [])
+                todas += informe.get("schematic_parity", [])
+                todas += [v for hoja in informe.get("sheets", []) for v in hoja.get("violations", [])]
+                for v in todas:
+                    clave = (v.get("type"), tuple(sorted(i.get("uuid", "") for i in v.get("items", []))))
+                    sev = severidad or v.get("severity", "?")
+                    # En la pasada de recomendados solo cuentan las violaciones de una regla del bloque, y no se
+                    # quitan repetidas (fabricar solo las quita entre el ERC y el DRC del proyecto).
+                    if solo_reglas:
+                        if fx.regla_de(v) is None:
+                            continue
+                    elif sev == "error" or clave in vistos:
+                        continue
+                    vistos.add(clave)
+                    tipo = v.get("type", "?")
+                    conteo[(tipo, sev)] = conteo.get((tipo, sev), 0) + 1
+            return conteo
+
+        seccion = resumen.split("## Avisos aceptados por el responsable\n", 1)[1].split("\n## ", 1)[0]
+        lineas = dict(fila[2:].split(": ", 1) for fila in seccion.splitlines() if ": " in fila)
+        esperados = {"ERC y DRC del proyecto": avisos_de(("erc.json", "drc.json")),
+                     "Valores recomendados": avisos_de(("drc-recomendado.json",), "warning", True)}
+        self.assertTrue(any(esperados.values()), "la demo ya no tiene avisos: la prueba no comprueba nada")
+        for linea, conteo in esperados.items():
+            # Exactamente esos avisos, ni uno más (p. ej., uno que no viene de una regla del bloque), y la línea
+            # está aunque no haya ninguno: así se comprueba también la que hoy sale vacía.
+            with self.subTest(linea=linea):
+                self.assertIn(linea, lineas)
+                dichos = set() if lineas[linea] == "ninguna" else set(lineas[linea].split(", "))
+                self.assertEqual(dichos, {f"{n} {tipo} ({sev})" for (tipo, sev), n in conteo.items()})
         with open(os.path.join(final, "informes", "drc.json")) as f:
             self.assertIn("violations", json.load(f))
 

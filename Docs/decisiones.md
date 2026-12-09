@@ -12,6 +12,8 @@ Propuestas al planear A-02 a A-08; el arnés está construido sobre ellas.
 ## Registro
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-06 | `pruebas.sh` corre todas las carpetas de pruebas aunque una falle, y al final lista las que fallaron y sale con 1 (A-16) | Detenerse en la primera escondía el estado de las demás: el 2026-12-04 las 53 pruebas de `software` no corrieron por una falla en `hardware` |
+| 2026-12-06 | Las pruebas de integración con `kicad-cli` no exigen avisos de una instalación concreta: los esperados se cuentan desde los informes de la misma corrida (A-16) | Los avisos del DRC cambian con la versión de KiCad y sus bibliotecas; fijarlos dejaba la prueba en rojo sin un error real |
 | 2026-12-04 | **Cambia el contexto:** A-06 (`software`) se adelanta al piloto. R-13 ya no exige que cada regla cite un caso del piloto: basta la documentación oficial o una regla acordada, y el primer proyecto real de software del responsable las confirma o ajusta | El responsable empieza un proyecto de software y lo necesita con la capa lista; ese proyecto hace de caso real. Lo aprobó el responsable |
 | 2026-12-04 | El hook de `software` **pide confirmación** (nunca bloquea) ante SQL destructivo, migraciones, despliegues, borrar volúmenes de Docker y publicar paquetes; un simulacro no pregunta | Migrar o desplegar es trabajo normal y a veces se hace en local: bloquear trabaría el trabajo. Lo aprobó el responsable |
 | 2026-12-04 | En el hook de `software`, `npm run`, `make`, `just` y `task` preguntan si el nombre del script u objetivo parece migrar, desplegar o publicar (`deploy`, `migrate`, `release`, `db:reset`…) | No se ve qué hace un script por dentro, y esos nombres son la forma usual de desplegar. Criterio mío: preguntar de más es barato |

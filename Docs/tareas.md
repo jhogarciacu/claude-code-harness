@@ -6,7 +6,7 @@
 
 - **Siguiente:** [S-1](#s-1) · [A-14](#a-14)
 - **Después del piloto (o con él):** [A-12](#a-12) · [A-07](#a-07) · [A-08](#a-08)
-- **Hechas:** [A-01](#a-01) · [A-02](#a-02) · [A-03](#a-03) · [A-04](#a-04) · [A-05](#a-05) · [A-10](#a-10) · [A-11](#a-11) · [A-13](#a-13) · [A-06](#a-06)
+- **Hechas:** [A-01](#a-01) · [A-02](#a-02) · [A-03](#a-03) · [A-04](#a-04) · [A-05](#a-05) · [A-10](#a-10) · [A-11](#a-11) · [A-13](#a-13) · [A-06](#a-06) · [A-16](#a-16)
 
 ## Siguiente
 
@@ -31,7 +31,9 @@ Pedido por el responsable el 2026-12-03 para que el trabajo no sea tan tedioso. 
 
 Se mantiene: un ítem a la vez, un commit por ítem con su ID (`S1-03: …`), la rama nunca queda rota (por eso S1-01 va primero) y el reporte honesto de qué no se verificó.
 
-#### Paso 0: cerrar lo hecho (antes del sprint)
+#### Paso 0: cerrar lo hecho (antes del sprint) — hecho
+Hecho: A-03, A-05, A-10 y A-11 entraron con el PR #4 (merge del 2026-12-02), y A-13 con A-06 en el PR #5 (merge del 2026-12-04).
+
 Las ramas A-03 → A-05 → A-10 → A-11 → A-13 están apiladas. **Un solo PR desde `A-13/docs-del-arnes` a `main` las fusiona todas.**
 1. Commit de A-13, que incluye el diseño de A-14 y este archivo.
 2. Push y PR. El responsable hace un solo merge, y las tareas A-03, A-05, A-10, A-11 y A-13 quedan cerradas.
@@ -312,7 +314,7 @@ Pedida por el responsable el 2026-12-02, después de la revisión del rumbo del 
 
 ### A-06: Capa `software` completa y hook de datos y despliegue
 
-- **Estado:** Hecha, falta el commit
+- **Estado:** Terminada (PR #5)
 - **Fase:** F-3 (adelantada el 2026-12-04)
 - **Requisitos:** R-13 (ajustado: fuente oficial o regla acordada, confirmada en un proyecto real)
 - **Rama:** `A-06/capa-software`, sobre A-13
@@ -427,7 +429,7 @@ Pruebas del hook en verde desde su nueva ubicación. JSON válidos. Prueba manua
 
 ### A-03: Capa `firmware` completa y hook de archivos generados
 
-- **Estado:** Hecha, falta el merge
+- **Estado:** Terminada (PR #4)
 - **Fase:** F-1
 - **Requisitos:** R-03, R-04 (ver `Docs/requisitos.md`)
 
@@ -514,7 +516,7 @@ Cada una de `firmware`, `hardware`, `software`, `ia` y `sistema` lleva:
 
 ### A-05: Capa `hardware` completa y hook de archivos de KiCad
 
-- **Estado:** Hecha, falta el merge
+- **Estado:** Terminada (PR #4)
 - **Fase:** F-1
 - **Requisitos:** R-03, R-04 (ver `Docs/requisitos.md`)
 
@@ -532,7 +534,7 @@ Igual que A-03
 
 ### A-10: Capa `hardware` robusta: reglas de diseño de JLCPCB y PCBWay por número de capas, ancho de pista por corriente y salidas de fabricación con un comando
 
-- **Estado:** Hecha, falta el merge
+- **Estado:** Terminada (PR #4)
 - **Fase:** F-1
 - **Requisitos:** R-08 (ver `Docs/requisitos.md`)
 
@@ -557,7 +559,7 @@ Igual que A-03
 
 ### A-11: Esqueleto de proyecto y arranque guiado (`/arnes:iniciar`): contexto que no deja diverger el proyecto, requisitos, plan, estrategia de pruebas y agente `probador`, igual con cero, una o todas las capas. Va antes de A-06 a A-08
 
-- **Estado:** Hecha, falta el merge (núcleo 0.6.0)
+- **Estado:** Terminada (PR #4) (núcleo 0.6.0)
 - **Fase:** F-2
 - **Requisitos:** R-05, R-06, R-07 (ver `Docs/requisitos.md`)
 
@@ -602,7 +604,7 @@ Pedida por el responsable el 2026-11-27 para escalar su emprendimiento: todo pro
 
 ### A-13: Documentación del arnés con su propio esqueleto
 
-- **Estado:** Hecha, falta el commit
+- **Estado:** Terminada (PR #5)
 - **Fase:** F-2
 - **Requisitos:** R-05, R-06 (ver `Docs/requisitos.md`)
 
@@ -631,3 +633,38 @@ La migración la hizo un script (no versionado) que parte el plan anterior por e
 - `./pruebas.sh` en verde (193 pruebas; la tarea no cambia código ni plugins, así que no sube versiones).
 - Cierre: revisor (sin hallazgos importantes; 6 menores corregidos: arquitectura que todavía nombraba `vision.md`, dos referencias que se rompieron al mover secciones, la propuesta "Plan más liviano" que seguía abierta, la frase de la migración y las pruebas de `kicad-cli` que se saltan sin KiCad). Probador y simplificador no aplican: no hay código nuevo.
 - No verificado: cómo se ven las tablas en GitHub.
+
+<a id="a-16"></a>
+
+### A-16: Saneamiento: `main` en verde y el plan al día
+
+- **Estado:** Hecha, falta el commit
+- **Fase:** F-1
+- **Requisitos:** R-08, R-12 (ver `Docs/requisitos.md`)
+
+Usa A-16 porque S-1 ya reserva A-15 para la capa `automatizacion`.
+
+#### Qué se construye
+- **`test_fabricar` sin depender de las bibliotecas de KiCad instaladas.** La prueba exigía el nombre `lib_footprint_issues` en el resumen. Con `kicad-cli` 10.0.8 en este equipo, ese aviso ya no sale en el DRC del proyecto (sí en las pasadas de mínimos y de recomendados, donde `fabricar` no lo cuenta porque no viene de una regla del bloque). La causa exacta del cambio (versión de KiCad o bibliotecas instaladas) no se comprobó; en cualquier caso, la prueba fijaba un dato de la instalación. Ahora comprueba lo que importa: que la sección "Avisos aceptados por el responsable" del `resumen.md` nombre cada aviso con su cantidad y su tipo, cada uno en su línea (ERC y DRC del proyecto, valores recomendados). Los avisos esperados los cuenta la prueba por su cuenta a partir de los informes de esa misma corrida (`erc.json`, `drc.json` y `drc-recomendado.json`). Si la demo deja de tener avisos, la prueba falla en vez de pasar sin comprobar nada. Se corrigió el comentario que atribuía los avisos a las bibliotecas.
+- **`pruebas.sh` corre todas las carpetas aunque una falle.** Antes se detenía en la primera carpeta en rojo, y así las 53 pruebas de `software` no corrieron el 2026-12-04. Ahora junta los fallos, al final lista las carpetas que fallaron y sale con 1. Lo cubre `herramientas/test_pruebas_sh.py` (nuevo), que corre una copia del script en un repo falso temporal.
+- Documentos al día: estados de A-03, A-05, A-06, A-10, A-11 y A-13 (PR #4 y #5), F-1 terminada, Paso 0 de S-1 hecho y la propuesta "`test_fabricar` en rojo" cerrada.
+- `hardware` sube a 0.3.1 porque cambia una de sus pruebas.
+
+No entra: el arreglo de `proteger_generados.py` (es el ítem S1-06 del sprint), ni lint ni el modo automático (S-1).
+
+#### Verificación prevista
+- `test_fabricar` en verde con `kicad-cli` 10.0.8, y en rojo si el resumen dice solo "sí" (mutación).
+- Con una prueba de hardware rota a propósito, las carpetas siguientes (incluida `software`) corren igual y `pruebas.sh` sale con 1 y nombra la carpeta.
+- `./pruebas.sh` en verde y `claude plugin validate` del marketplace y de `hardware`.
+
+#### Cierre y verificación
+- `test_fabricar` pasa con `kicad-cli` 10.0.8 en este equipo (28 s). En esta instalación hay 0 avisos de ERC y DRC del proyecto y 13 `silk_over_copper (warning)` de valores recomendados. Hallazgo de la tarea: el informe `drc-recomendado.json` también trae `lib_footprint_issues` y `silk_edge_clearance`, pero `fabricar` no los cuenta porque no vienen de una regla del bloque del arnés. La prueba aplica el mismo filtro.
+- Mutaciones mías (`fabricacion.py` restaurado copiando un respaldo del scratchpad, no con git; árbol limpio después): (1) las dos líneas de la sección dicen "sí" → falla (`'13 silk_over_copper (warning)' not found in 'sí'`); (2) `resumen()` suma 1 a cada cantidad → falla (`… not found in '14 silk_over_copper (warning)'`).
+- Probador: encontró dos casos que la primera versión de la prueba dejaba pasar: avisos de más en "Valores recomendados" (quitando el filtro por regla del bloque solo en esa pasada) y la línea "ERC y DRC del proyecto" borrada (hoy no tiene avisos, así que no se revisaba). La prueba ahora exige el conjunto exacto de avisos por línea, y `ninguna` cuando no hay. Las cuatro mutaciones la hacen fallar. En `test_pruebas_sh.py`, volver a `exit 1` en vez de `continue`, o quitar el `exit 1` final, la hace fallar. Las del probador se restauraron con Edit y se comprobaron con `cmp`.
+- Sin cubrir: las líneas de aviso de espesor (`avisos_placa`) de la sección, porque la demo no las genera.
+- `pruebas.sh`: con una clase `RotaAProposito` agregada a `plugins/hardware/hooks/test_proteger_kicad.py`, corrieron `fabricar` (36) y `software` (53) después de la carpeta rota, el script listó `plugins/hardware/hooks` y salió con 1. Prueba restaurada. Sin la falla: 249 pruebas en verde (246 más las 3 de `test_pruebas_sh.py`), salida 0.
+- `claude plugin validate .` y `claude plugin validate plugins/hardware`: pasan (sin errores; los avisos de LICENSE e icono ya estaban antes).
+- Verificador: 249 pruebas en verde, las 7 de `PruebasKiCad` corrieron (0 saltadas), versión 0.3.1 igual en `plugin.json` y README. En los informes de la demo, `drc-minimos.json` y `drc-recomendado.json` traen 5 `lib_footprint_issues` y 4 `silk_edge_clearance`, y `drc.json` ninguno. Pidió corregir cinco cosas en los documentos (fechas del Paso 0, R-12, F-1, la causa del aviso y cómo se restauraron las mutaciones), y ya están corregidas.
+- Simplificador: dos cambios menores aplicados en la prueba (clave del conteo sin repetir, `l` → `fila`). Además, por una observación suya, la pasada de recomendados ya no quita repetidas, igual que `fabricar`.
+- Revisor: sin hallazgos importantes. Menores: este cierre incompleto (corregido); el filtro de recomendados de la prueba (`regla_de(v) is not None`) es más laxo que el de `fabricar` (`in nombres`), y hoy da lo mismo porque la copia del `.kicad_dru` solo tiene esas reglas; y R-12 encaja algo forzado con `test_pruebas_sh.py` (ver Propuestas del plan).
+- No verificado: la prueba en un equipo con otra versión de KiCad o con otras bibliotecas instaladas (no hay otro equipo). El cambio busca justo eso, pero no se probó ahí.
