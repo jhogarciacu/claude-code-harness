@@ -18,7 +18,8 @@
 - Deterministas e independientes: nada de red. Las carpetas temporales se borran, y ninguna prueba deja archivos fuera de su `TemporaryDirectory` (A-11 encontró una que dejaba `*-borrador.json` en `/tmp`).
 - Se prueban los bordes y los errores: entradas que no son JSON, que no están en UTF-8, tipos equivocados, rutas con byte nulo. Un hook sale con 0 y sin traceback.
 - **Mutación:** cada arreglo o regla de seguridad tiene una prueba que falla si se quita. Se comprueba mutando a mano y restaurando con Edit, nunca con `git checkout`/`restore`/`stash`.
-- `./pruebas.sh` sale con 1 si falla una prueba o si no se ejecuta ninguna.
+- `./pruebas.sh` sale con 1 si falla una prueba o si no se ejecuta ninguna. Una carpeta en rojo no detiene las demás: al final lista todas las que fallaron.
+- Una prueba de integración no exige lo que depende de la instalación (por ejemplo, qué avisos da el DRC con unas bibliotecas de KiCad): lo lee de los informes de su misma corrida.
 - Las pruebas con `claude -p` se anotan en el archivo de la tarea: el comando, la carpeta de prueba y lo que se observó.
 
 ## Requisito → prueba
@@ -31,11 +32,11 @@
 | R-05 | `plugins/arnes/skills/capas/test_esqueleto.py`, `test_arnes.py`; `claude -p` de `/arnes:iniciar` (A-11) | Unitarias, sesión real | Pasa |
 | R-06 | `plugins/arnes/hooks/test_contexto.py`; `claude -p` con tarea fuera de alcance (A-11) | Unitarias, sesión real | Pasa |
 | R-07 | Uso en cada tarea (ver `Docs/tareas.md`) | Sesión real | Pasa desde A-11 |
-| R-08 | `plugins/hardware/skills/fabricar/test_fabricacion.py` | Unitarias, integración | Pasa en este equipo (`kicad-cli` 10.0.8); sin KiCad se saltan |
+| R-08 | `plugins/hardware/skills/fabricar/test_fabricacion.py`; `test_fabricar` compara cada línea de "Avisos aceptados" del `resumen.md` con los avisos contados desde los informes de la misma corrida (exactos, sin depender de las bibliotecas instaladas) | Unitarias, integración | Pasa en este equipo (`kicad-cli` 10.0.8); sin KiCad se saltan |
 | R-09 | — (revisión de imports por el revisor) | — | Parcial |
 | R-10 | `claude -p` por tarea; VSCode por el responsable | Sesión real, aceptación | Parcial |
 | R-11 | Revisor | — | Pasa por revisión |
-| R-12 | `herramientas/test_validar.py`, `herramientas/validar.py` | Unitarias, estructura | Pasa |
+| R-12 | `herramientas/test_validar.py`, `herramientas/validar.py`; `herramientas/test_pruebas_sh.py` (`pruebas.sh` en un repo falso: verde sale con 0, una carpeta rota no detiene las demás y se listan, sin pruebas sale con 1) | Unitarias, estructura | Pasa |
 | R-13 | Capa `software` (A-06): `plugins/software/hooks/test_proteger_software.py` (`PruebasEvaluar`, `PruebasSQL`, `PruebasSQLDetalle`, `PruebasArchivosSQL`, `PruebasArchivosSQLDetalle`, `PruebasSoloTexto`, `PruebasSimulacro`, `PruebasHeredocs`, `PruebasAnidados`, `PruebasMain`, y las regresiones `PruebasHallazgos` y `PruebasRevisor`), con mutación (36 mutaciones, 35 atrapadas; la que sobrevive es el límite de profundidad, equivalente); `claude -p` con `terraform apply`. Capas `ia` y `sistema`: sin pruebas todavía | Unitarias y `claude -p` | Parcial: pasa la capa `software` (53 pruebas); faltan `ia` (A-07), `sistema` (A-08) y confirmar las reglas en un proyecto real |
 | R-14 | — | — | Pendiente |
 
