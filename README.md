@@ -74,6 +74,12 @@ Con la capa `hardware` activa, en un proyecto de KiCad hay dos comandos más. `/
 
 Las capas quedan anotadas en el `.claude/settings.json` del proyecto, que se versiona con él. Con el marketplace agregado desde la carpeta local, anotarlas basta para que carguen. Para cambiarlas o quitarlas, usa `/arnes:capas`.
 
+## Trabajar una tarea: `/arnes:tarea` y `/arnes:cerrar`
+- **`/arnes:tarea T-03`** busca la tarea en `Docs/plan.md` (y su detalle en `Docs/tareas.md`, si existe), explica qué se va a hacer (archivos, enfoque, dependencias y riesgos) y **espera tu OK**. Con el OK crea la rama `T-03/<descripción>` (en un sprint se queda en la rama del sprint) y marca la tarea "En curso".
+- **`/arnes:cerrar`** cierra la tarea de la rama actual con la definición de terminado del proyecto: probador → verificador → simplificador → revisor. Las propuestas del simplificador se aplican solo con tu OK, y si cambiaron algo **vuelve a pasar el verificador**. Anota qué se verificó y qué no, deja la tarea "Hecha, falta el commit" y pregunta si se hace el commit; nunca hace push.
+
+El estado de la tarea lo cambia `arnes.py tarea <ID> --estado "<texto>"`, que toca solo esa celda del plan.
+
 ## Uso de los agentes
 Pídelos en lenguaje natural o con `@`:
 - "usa el **verificador** antes de cerrar la tarea"

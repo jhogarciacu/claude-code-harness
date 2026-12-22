@@ -31,7 +31,7 @@
 | R-04 | `plugins/firmware/hooks/test_proteger_generados.py`, `plugins/hardware/hooks/test_proteger_kicad.py`; `claude -p` de A-03 y A-05 | Unitarias, sesión real | Pasa |
 | R-05 | `plugins/arnes/skills/capas/test_esqueleto.py`, `test_arnes.py`; `claude -p` de `/arnes:iniciar` (A-11) | Unitarias, sesión real | Pasa |
 | R-06 | `plugins/arnes/hooks/test_contexto.py`; `claude -p` con tarea fuera de alcance (A-11) | Unitarias, sesión real | Pasa |
-| R-07 | Uso en cada tarea (ver `Docs/tareas.md`) | Sesión real | Pasa desde A-11 |
+| R-07 | Uso en cada tarea (ver `Docs/tareas.md`). Desde S1-02: `plugins/arnes/skills/capas/test_plan.py` (buscar la tarea, su sección y cambiar solo su estado; 37 mutaciones, 37 atrapadas) y `claude -p` de `/arnes:tarea` y `/arnes:cerrar` en un proyecto falso | Unitarias, `claude -p` y sesión real | Pasa |
 | R-08 | `plugins/hardware/skills/fabricar/test_fabricacion.py`; `test_fabricar` compara cada línea de "Avisos aceptados" del `resumen.md` con los avisos contados desde los informes de la misma corrida (exactos, sin depender de las bibliotecas instaladas) | Unitarias, integración | Pasa en este equipo (`kicad-cli` 10.0.8); sin KiCad se saltan |
 | R-09 | — (revisión de imports por el revisor) | — | Parcial |
 | R-10 | `claude -p` por tarea; VSCode por el responsable | Sesión real, aceptación | Parcial |

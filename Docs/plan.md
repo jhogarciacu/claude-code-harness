@@ -58,8 +58,8 @@
 - Hook global: bloquear `git push` a la rama principal y el commit de `.env` o llaves.
 - Simplificador: revertir solo sus propias ediciones (nunca `git checkout`/`restore`/`stash`) y no tocar drivers, interrupciones ni secciones críticas sin OK.
 - Revisor: detectar la rama principal con `git symbolic-ref refs/remotes/origin/HEAD`.
-- Volver a pasar el verificador si el simplificador aplicó cambios.
-- Comandos `/tarea <ID>`, `/cerrar-tarea` y `/sincronizar`.
+- ~~Volver a pasar el verificador si el simplificador aplicó cambios.~~ Hecha en S1-02 (`/arnes:cerrar`).
+- ~~Comandos `/tarea <ID>`, `/cerrar-tarea`~~ hechos en S1-02 como `/arnes:tarea` y `/arnes:cerrar`. Queda `/sincronizar` (ver Riesgos, "Listas copiadas").
 - **Validar los `SKILL.md` (encontrado en A-10):** `herramientas/validar.py` no revisa su frontmatter (que tengan `name` y `description`, y que `name` coincida con la carpeta). Se podría agregar, o correr `claude plugin validate` en `pruebas.sh`.
 - **YAML de los atajos de capa (encontrado en A-10):** el `description` de `plugins/arnes/skills/{firmware,hardware,ia,sistema,software}/SKILL.md` lleva un `: ` sin comillas y un parser YAML estricto lo rechaza. Claude Code lo acepta (`claude plugin validate` pasa). El arreglo es ponerlo entre comillas.
 - **`.gitignore` de proyectos ya preparados (encontrado en A-10):** los proyectos con la capa `hardware` preparados antes del núcleo 0.5.3 no tienen `fabricacion/` en su `.gitignore` (`preparar` no reescribe uno existente). `fabricar` no falla porque lo ignora igual, pero un `git add -A` versionaría las salidas. Opción: que `/arnes:capas` lo proponga como línea faltante, como hace con las secciones.

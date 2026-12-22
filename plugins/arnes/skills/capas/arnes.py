@@ -18,6 +18,9 @@ Subcomandos (todos aceptan --proyecto DIR; por defecto, la carpeta actual):
                              borrador de /arnes:iniciar (ver esqueleto.py). Sin --escribir solo valida
                              y muestra qué se crearía y qué queda pendiente. Con --escribir lo crea,
                              sin sobrescribir nada, y activa las capas del borrador (conserva las que ya había).
+  tarea ID [--estado TEXTO]  Muestra la fila de la tarea en Docs/plan.md (o en Docs/tareas.md) y su
+                             sección de Docs/tareas.md si tiene. Con --estado cambia solo su celda
+                             Estado en el plan (ver plan.py). Lo usan /arnes:tarea y /arnes:cerrar.
 
 Las capas se pueden separar con espacios o con comas.
 
@@ -29,6 +32,7 @@ porque Claude Code no lo carga si sus dependencias no están activas.
 
 Por seguridad se niega a trabajar en la carpeta personal, en `/` y en el repo del
 propio arnés: allí `.claude/settings.json` o `CLAUDE.md` afectarían a todos los proyectos.
+`tarea` es la excepción: solo toca `Docs/plan.md` y sirve también en el repo del arnés.
 
 Solo usa la biblioteca estándar.
 """
@@ -46,6 +50,7 @@ from datetime import date
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import esqueleto  # noqa: E402
+import plan  # noqa: E402
 
 MARKETPLACE = "claude-code-harness"
 NUCLEO = "arnes"  # el plugin del núcleo; no es una capa
@@ -422,6 +427,24 @@ def _orden_iniciar(proyecto: str, ruta: str, escribir: bool, disponibles: dict[s
         print("✓ Capas activas: " + _lista(capas) + ". Abre una conversación nueva para que carguen.")
 
 
+def _orden_tarea(proyecto: str, tarea: str, estado: str | None) -> None:
+    if estado is not None:
+        antes, despues = plan.cambiar_estado(proyecto, tarea, estado)
+        print(f"✓ {tarea}: estado «{antes}» → «{despues}» en {plan.PLAN}")
+        return
+    fila = plan.buscar(proyecto, tarea)
+    donde = fila.archivo + (f", sección «{fila.seccion}»" if fila.seccion else "")
+    print(f"Tarea {tarea} ({donde}, línea {fila.numero + 1})")
+    for nombre, valor in zip(fila.encabezado[1:], fila.celdas[1:]):
+        print(f"  {nombre}: {valor}")
+    detalle = plan.seccion(proyecto, tarea)
+    if detalle:
+        print(f"\nDetalle en {plan.TAREAS}:\n")
+        print(detalle, end="")
+    else:
+        print(f"\nSin sección propia en {plan.TAREAS}.")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="arnes.py", description="Capas del arnés en un proyecto.")
     parser.add_argument("--proyecto", default=os.getcwd(), help="carpeta del proyecto (por defecto, la actual)")
@@ -437,10 +460,16 @@ def main(argv: list[str] | None = None) -> int:
     p_iniciar = sub.add_parser("iniciar")
     p_iniciar.add_argument("--datos", required=True, help="borrador JSON (ver esqueleto.py)")
     p_iniciar.add_argument("--escribir", action="store_true", help="crear los archivos (sin esto, solo muestra)")
+    p_tarea = sub.add_parser("tarea")
+    p_tarea.add_argument("id", help="ID de la tarea, por ejemplo T-03")
+    p_tarea.add_argument("--estado", help="nuevo texto de su celda Estado en Docs/plan.md")
     args = parser.parse_args(argv)
     proyecto = os.path.abspath(args.proyecto)
 
     try:
+        if args.orden == "tarea":
+            _orden_tarea(proyecto, args.id, args.estado)
+            return 0
         raiz = raiz_marketplace()
         if raiz is None:
             if args.orden == "estado":
@@ -483,7 +512,7 @@ def main(argv: list[str] | None = None) -> int:
                 print(f"Agregado: {item}")
             if not agregado:
                 print("No faltaba nada.")
-    except ErrorArnes as error:
+    except (ErrorArnes, plan.ErrorPlan) as error:
         print(f"✗ {error}", file=sys.stderr)
         return 1
     except OSError as error:
