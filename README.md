@@ -118,9 +118,19 @@ Docs/                             # documentación del arnés (ver abajo)
 Antes de cada commit: `./pruebas.sh`
 
 ## Actualizar
-- El CLAUDE.md global es un enlace: basta con `git pull` en este repo.
-- Los plugins: `git pull` y después, en bash, `claude plugin update <plugin>@claude-code-harness` (por ejemplo `arnes`). Abre una conversación nueva para que cargue. Sube la `version` del `plugin.json` del plugin que cambie.
-- **Cuidado con las ramas:** el marketplace se lee de esta carpeta, así que los plugins cargan desde la rama que tengas activa.
+El CLAUDE.md global y los plugins se leen en vivo de la carpeta clonada, así que actualizar es traer `main`:
+```bash
+git -C ~/Escritorio/proyectos/claude-arnes pull --ff-only
+```
+Después abre una conversación nueva (o escribe `/reload-plugins`) para que carguen los cambios.
+
+## Desarrollar el arnés
+La carpeta clonada (`claude-arnes`) es la **instalación estable**: se queda en `main` y no se edita. Se desarrolla en un worktree aparte, para que una rama a medio hacer no llegue a los demás proyectos:
+```bash
+git -C ~/Escritorio/proyectos/claude-arnes worktree add ~/Escritorio/proyectos/claude-arnes-dev <rama>
+code ~/Escritorio/proyectos/claude-arnes-dev
+```
+Cuando el responsable hace el merge en GitHub, se actualiza la instalación estable (sección anterior). Cada cambio de un plugin sube la `version` de su `plugin.json`.
 
 ## Documentación
 El arnés usa el mismo esqueleto que exige a los proyectos:

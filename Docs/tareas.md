@@ -83,7 +83,7 @@ Se toman de una vez para que el sprint corra sin pararse.
 - **Más adelante:** evals de comportamiento del arnés, agentes por capa, banco HIL y A-15 (`automatizacion` industrial) cuando haya un proyecto de PLC.
 
 #### Verificación y cierre
-(Se llena por ítem al cerrarlo.)
+- **S1-01 (2026-12-22):** `claude-arnes` volvió a `main` y el desarrollo pasó al worktree `claude-arnes-dev`. Verificado: `claude plugin list` sigue leyendo `arnes` 0.6.1 de `claude-arnes/plugins/arnes`; `~/.claude/CLAUDE.md` sigue apuntando a `claude-arnes/global/CLAUDE.md`; con la `version` del núcleo cambiada a 9.9.9 solo en el worktree (sin commit, revertida después), `claude -p` desde el scratchpad anunció "arnes 0.6.1". `./pruebas.sh` en verde en el worktree. No verificado: la instalación en un segundo equipo (R-14 sigue parcial) ni la extensión de VSCode abierta en el worktree. Sin lógica nueva, así que no pasa por el probador.
 
 
 <a id="a-14"></a>

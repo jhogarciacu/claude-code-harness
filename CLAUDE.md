@@ -11,7 +11,7 @@ El arnés de Claude Code del responsable: un núcleo (`plugins/arnes`) instalado
 
 ## Reglas propias del proyecto
 - **Todo cambio de un plugin sube su `version`** en `plugins/<plugin>/.claude-plugin/plugin.json`, y la tabla del README se actualiza.
-- **El arnés instalado se lee de esta carpeta** (marketplace local): lo que esté en la rama activa es lo que cargan todos los proyectos de este computador. No dejes la rama en un estado roto, y avisa al responsable si una tarea lo deja así un tiempo.
+- **Lo instalado y el desarrollo van en carpetas distintas** (S1-01). El marketplace y el `~/.claude/CLAUDE.md` global se leen de `~/Escritorio/proyectos/claude-arnes`, que se queda siempre en `main`: ahí no se edita ni se hace commit, solo `git pull --ff-only` después de cada merge. Se desarrolla en el worktree `~/Escritorio/proyectos/claude-arnes-dev`, en la rama de la tarea o del sprint. Así una rama a medio hacer no llega a los demás proyectos.
 - `global/CLAUDE.md` rige en todos los proyectos desde que se guarda: un cambio ahí se anuncia en el cierre de la tarea.
 - `hooks/anunciar.py` tiene su copia canónica en `plugins/arnes/hooks/`. Se edita esa y se copia a los demás plugins; `herramientas/validar.py` comprueba que sean iguales.
 - Python 3 con la biblioteca estándar solamente. Los hooks nunca traban la sesión: ante un error, salen con 0 y no imprimen nada.

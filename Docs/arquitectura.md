@@ -42,6 +42,12 @@ En cualquier proyecto se escribe **`/arnes:capas`** en el chat de Claude Code (V
    ```
    Desde aquí, cualquier carpeta tiene el núcleo: reglas generales, los 4 agentes, `/arnes:capas` y `/arnes:iniciar` y la protección de hardware.
 
+### Instalación estable y desarrollo (S1-01)
+Claude Code lee en vivo los plugins de un marketplace agregado desde una carpeta, sin copiarlos (documentación oficial, *plugins/loading*, "In-place and copied plugins"), y el CLAUDE.md global es un enlace a la misma carpeta. Por eso lo que esté en la rama activa de `claude-arnes` es lo que cargan todos los proyectos.
+- `~/Escritorio/proyectos/claude-arnes` queda siempre en `main`: es la instalación estable. Se actualiza con `git pull --ff-only` después de cada merge.
+- `~/Escritorio/proyectos/claude-arnes-dev` es un `git worktree` del mismo repo, donde se trabaja la rama de la tarea o del sprint.
+- No se mueve el marketplace a otra carpeta: `claude plugin marketplace remove` desinstala sus plugins y no hay comando para cambiarle la ruta (documentación oficial, *plugins/cli-reference*, "plugin marketplace remove" y "plugin marketplace add").
+
 ### Activar capas con `/arnes:capas`
 1. Abrir la carpeta del proyecto con Claude Code (`code .` o `claude`) y aceptar que se confía en ella. Sin eso, Claude Code ignora la configuración del proyecto.
 2. Escribir `/arnes:capas`. El comando:
