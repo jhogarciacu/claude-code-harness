@@ -30,6 +30,7 @@ El arnés de Claude Code del responsable: un núcleo (`plugins/arnes`) instalado
 - Estado actualizado en `Docs/plan.md`, y verificación y cierre en la sección de la tarea en `Docs/tareas.md` (qué se verificó, cómo y qué no). Requisitos y la tabla requisito → prueba al día. Decisiones nuevas en `Docs/decisiones.md`.
 - README al día si cambió algo visible para el usuario.
 - Cierre con los agentes del arnés: probador → verificador → simplificador → revisor.
+- **En un sprint** (por ejemplo S-1, ver `Docs/tareas.md`): una rama y un PR para todo el sprint, un commit por ítem con su ID (`S1-03: …`). Por ítem: probador si hay lógica nueva y `./pruebas.sh` en verde, más una línea de verificación en la sección del sprint. Al cerrar el sprint: verificador → simplificador → revisor una sola vez sobre la rama, y una subida de `version` por plugin tocado.
 
 ## Carpetas que no se tocan
 - Las copias de `hooks/anunciar.py` en las capas: se edita la canónica del núcleo y se copia.

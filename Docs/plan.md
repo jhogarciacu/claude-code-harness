@@ -29,9 +29,9 @@
 | A-11 | [Esqueleto de proyecto y arranque guiado (`/arnes:iniciar`) y agente probador](tareas.md#a-11) | F-2 | R-05, R-06, R-07 | Terminada (PR #4) |
 | A-12 | [Proyecto piloto de punta a punta (monitor ambiental)](tareas.md#a-12) | F-3 | R-13 | Plan escrito, falta aprobarlo |
 | A-13 | [Documentación del arnés con su propio esqueleto](tareas.md#a-13) | F-2 | R-05, R-06 | Terminada (PR #5) |
-| A-14 | [Ecosistema: núcleo con cuatro pilares, investigación, trazabilidad y mapa de capas](tareas.md#a-14) | F-2 | R-03, R-05, R-06, R-13 | Diseño escrito, falta aprobarlo. Se construye en S-1 |
-| S-1 | [Sprint "núcleo listo para el piloto": A-14 y las propuestas que no dependen del piloto, en 17 ítems ordenados](tareas.md#s-1) | F-2, F-4 | Ver el sprint | Propuesto, falta aprobarlo |
-| A-16 | [Saneamiento: `main` en verde y el plan al día](tareas.md#a-16) | F-1 | R-08, R-12 | Hecha, falta el commit |
+| A-14 | [Ecosistema: núcleo con cuatro pilares, investigación, trazabilidad y mapa de capas](tareas.md#a-14) | F-2 | R-03, R-05, R-06, R-13 | Aprobada (2026-12-09). Se construye en S-1 |
+| S-1 | [Sprint "núcleo listo para el piloto": A-14 y las propuestas que no dependen del piloto, en 17 ítems ordenados](tareas.md#s-1) | F-2, F-4 | Ver el sprint | En curso (aprobado el 2026-12-09) |
+| A-16 | [Saneamiento: `main` en verde y el plan al día](tareas.md#a-16) | F-1 | R-08, R-12 | Terminada (PR #6) |
 
 - El ID A-09 quedó sin usar: lo absorbió A-11.
 - **Orden actualizado (decisión del responsable):** A-04 va primero. Crea `/arnes:capas` y el esqueleto de las cinco capas, y después A-03, A-05, A-06, A-07 y A-08 completan el contenido de cada capa sin cambiar cómo se activan.
@@ -67,7 +67,7 @@
 - **Lint y formato de Python:** no hay ningún linter ni formateador instalado, así que "lint y formato en verde" no se puede verificar. Propuesta: elegir uno (por ejemplo `ruff`, que hace las dos cosas) y agregarlo a `pruebas.sh`.
 
 - ~~**`test_fabricar` en rojo (encontrado en A-06, 2026-12-04):** falla `assertIn("lib_footprint_issues", resumen)`: con `kicad-cli` 10.0.8, el DRC del demo `pic_programmer` ya no reporta huellas de librería faltantes (solo 13 `silk_over_copper`). Falla igual sobre el commit de A-13, así que es previa a A-06. Probablemente cambió la instalación de KiCad o sus librerías; hay que revisar la prueba, no el código. Mientras tanto, `./pruebas.sh` no queda en verde.~~ Resuelta en [A-16](tareas.md#a-16) (2026-12-06).
-- **Requisito para `pruebas.sh` (encontrado en A-16):** R-12 habla de la estructura del arnés, y `herramientas/test_pruebas_sh.py` prueba otra cosa: que `pruebas.sh` informe todos los fallos. Opción: ampliar R-12 o crear un requisito para la verificación misma. Cambia el contexto, así que necesita el OK del responsable.
+- ~~**Requisito para `pruebas.sh` (encontrado en A-16):** R-12 habla de la estructura del arnés, y `herramientas/test_pruebas_sh.py` prueba otra cosa: que `pruebas.sh` informe todos los fallos. Opción: ampliar R-12 o crear un requisito para la verificación misma. Cambia el contexto, así que necesita el OK del responsable.~~ Resuelta (2026-12-09): el responsable amplió R-12.
 - **Norte del propio arnés al abrir la sesión (encontrado en A-13):** `hooks/contexto.py` no actúa en el repo del arnés, así que aquí no inyecta el Norte, aunque el repo ya tiene `Docs/contexto.md`. Hoy lo cubre el `CLAUDE.md` del repo, que remite al contexto. Opción: excluir el repo solo de la oferta de `/arnes:iniciar` y sí inyectar su Norte.
 
 ### Revisión del rumbo del arnés (2026-12-02)

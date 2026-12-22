@@ -14,7 +14,7 @@
 
 ### S-1: Sprint "núcleo listo para el piloto"
 
-- **Estado:** Propuesto, falta aprobarlo
+- **Estado:** En curso, rama `S-1/nucleo-para-piloto` (aprobado por el responsable el 2026-12-09 con todas las recomendaciones)
 - **Fase:** F-2 y F-4
 - **Requisitos:** R-02, R-03, R-04, R-05, R-06, R-07, R-12, R-14 y los propuestos R-15 y R-16 (ver [A-14](#a-14))
 
@@ -90,7 +90,7 @@ Se toman de una vez para que el sprint corra sin pararse.
 
 ### A-14: Ecosistema del arnés: núcleo con cuatro pilares, investigación, trazabilidad y mapa de capas
 
-- **Estado:** Diseño escrito, falta aprobarlo
+- **Estado:** Aprobada el 2026-12-09 con las tres recomendaciones de "Por decidir"; se construye en S-1 (S1-13 a S1-17)
 - **Fase:** F-2 (si se aprueba, el hito de F-2 incluye A-14)
 - **Requisitos:** R-03, R-05, R-06, R-13 y los propuestos R-15 y R-16 (ver abajo)
 
@@ -186,7 +186,7 @@ Las capas **no traen agentes propios**: usan los cuatro del núcleo con su lista
 - Bases de datos y despliegue van dentro de `software`, que conserva su nombre. No hay capa `datos` ni `aplicaciones`. Esto cierra la decisión que A-12 dejaba para el final del piloto.
 - La automatización abarca dos frentes: el industrial (PLC, SCADA) y los procesos manuales y repetitivos de la empresa.
 
-**Por decidir (con recomendación):**
+**Por decidir (con recomendación):** aprobadas las tres por el responsable el 2026-12-09.
 
 | Decisión | Recomendación | Por qué |
 |---|---|---|

@@ -69,4 +69,5 @@ Un solo arnés que cada proyecto activa por capas. Carga solo las reglas que el 
 ## Historial del contexto
 | Fecha | Cambio | Motivo |
 |---|---|---|
+| 2026-12-09 | Aprobados el sprint S-1 y A-14; R-12 se amplía a la verificación del repo. El Norte no cambia; "Qué es" y las capas se actualizan en S1-17 | Decisión del responsable |
 | 2026-12-02 | Contexto inicial: Norte con las respuestas del responsable (para quién, qué no es); el resto se sacó del README y del plan | A-13: el arnés usa su propio esqueleto |
