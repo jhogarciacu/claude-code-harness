@@ -95,7 +95,7 @@ plugins/
               hooks/ (anunciar.py, contexto.py: Norte al abrir la sesión, proteger_hardware.py)
               skills/capas/ (arnes.py, esqueleto.py, plantillas/) · skills/iniciar/ · un skill por capa
   firmware/   reglas.md · hooks/ (anunciar.py, proteger_generados.py)
-  hardware/   reglas.md · hooks/ (anunciar.py, proteger_kicad.py) · skills/reglas/ y skills/fabricar/
+  hardware/   reglas.md · hooks/ (anunciar.py, proteger_kicad.py) · skills/reglas/, skills/fabricar/ y skills/revisar/
   software/   reglas.md · hooks/ (anunciar.py, proteger_software.py)
   ia/         reglas.md · hooks/anunciar.py (esqueleto)
   sistema/    reglas.md · hooks/anunciar.py (esqueleto; depende de las otras capas)

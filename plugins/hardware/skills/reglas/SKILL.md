@@ -11,7 +11,7 @@ Responde siempre en español. `FAB` significa `python3 "<carpeta de este skill>/
 
 ## Reglas del fabricante
 1. Ejecuta `FAB placa` y resume en una línea las capas de cobre, el cobre y el espesor. Si el cobre exterior sale "no reconocido", pregunta el grosor al responsable: en el paso 3 va con `--cobre <1oz|35um…>`. `--cobre` solo completa un stackup que no lo dice; si contradice el stackup, el script se niega.
-2. Si el usuario no dijo el fabricante, pregunta (AskUserQuestion): **JLCPCB** o **PCBWay**.
+2. Si el usuario no dijo el fabricante, pregunta (AskUserQuestion): **JLCPCB** o **PCBWay**. Si es otro, el arnés no tiene sus valores: se ponen como reglas propias en el `.kicad_dru`, con la fuente que dé el responsable, y se fabrica con `/hardware:fabricar` y `--otro-fabricante`.
 3. Ejecuta `FAB reglas --fabricante <jlcpcb|pcbway>` (sin `--escribir`; con `--cobre` si salió del paso 1). Muestra:
    - cuántas reglas mínimas hay y de qué página salen (fecha de consulta incluida);
    - **todas** las líneas `⚠` y los datos que el fabricante no publica, tal cual: son huecos que el DRC no va a revisar.

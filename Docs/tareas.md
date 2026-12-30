@@ -4,9 +4,9 @@
      requisito está en Docs/plan.md. Orden: lo siguiente arriba, lo que depende del piloto en medio y lo hecho abajo.
      Cada tarea tiene un ancla fija (#a-01, #s-1) para enlazarla. Una tarea nueva se agrega en su grupo. -->
 
-- **Siguiente:** [S-1](#s-1) · [A-14](#a-14)
+- **Siguiente:** [S-1](#s-1) (en curso) · [A-14](#a-14)
 - **Después del piloto (o con él):** [A-12](#a-12) · [A-07](#a-07) · [A-08](#a-08)
-- **Hechas:** [A-01](#a-01) · [A-02](#a-02) · [A-03](#a-03) · [A-04](#a-04) · [A-05](#a-05) · [A-10](#a-10) · [A-11](#a-11) · [A-13](#a-13) · [A-06](#a-06) · [A-16](#a-16)
+- **Hechas:** [A-01](#a-01) · [A-02](#a-02) · [A-03](#a-03) · [A-04](#a-04) · [A-05](#a-05) · [A-10](#a-10) · [A-11](#a-11) · [A-13](#a-13) · [A-06](#a-06) · [A-16](#a-16) · [A-17](#a-17)
 
 ## Siguiente
 
@@ -639,7 +639,7 @@ La migración la hizo un script (no versionado) que parte el plan anterior por e
 
 ### A-16: Saneamiento: `main` en verde y el plan al día
 
-- **Estado:** Hecha, falta el commit
+- **Estado:** Terminada (PR #6)
 - **Fase:** F-1
 - **Requisitos:** R-08, R-12 (ver `Docs/requisitos.md`)
 
@@ -669,3 +669,78 @@ No entra: el arreglo de `proteger_generados.py` (es el ítem S1-06 del sprint), 
 - Simplificador: dos cambios menores aplicados en la prueba (clave del conteo sin repetir, `l` → `fila`). Además, por una observación suya, la pasada de recomendados ya no quita repetidas, igual que `fabricar`.
 - Revisor: sin hallazgos importantes. Menores: este cierre incompleto (corregido); el filtro de recomendados de la prueba (`regla_de(v) is not None`) es más laxo que el de `fabricar` (`in nombres`), y hoy da lo mismo porque la copia del `.kicad_dru` solo tiene esas reglas; y R-12 encaja algo forzado con `test_pruebas_sh.py` (ver Propuestas del plan).
 - No verificado: la prueba en un equipo con otra versión de KiCad o con otras bibliotecas instaladas (no hay otro equipo). El cambio busca justo eso, pero no se probó ahí.
+
+
+<a id="a-17"></a>
+
+### A-17: Estándar de diseño y fabricación de PCB en la capa `hardware`
+
+- **Estado:** Terminada (PR #7, merge del 2026-12-30)
+- **Fase:** F-1 (posterior al hito)
+- **Requisitos:** R-08 (A-17a) y R-03 (A-17b); criterio E-03
+
+El responsable trajo el 2026-12-30 un borrador de estándar (`PCB_DESIGN_MANUFACTURING_STANDARD.md`, no versionado) y pidió auditarlo y decidir qué entra. Debe quedar antes de la fase F-3 del piloto (PCB portadora).
+
+#### Auditoría del borrador
+- **Sirve:** no inventar requisitos, no dar por bueno lo no verificable, separar capacidad del fabricante de seguridad, liberación por una persona.
+- **Normas IPC según la tabla de revisiones de IPC** (electronics.org/ipc-document-revision-table, consultada el 2026-12-30): "No Longer Maintained" IPC-2141 (rev. A, 3/04), 2152 (8/09), 2615 (7/00), 4761 (7/06) y 7351 (rev. B, 6/10). Sin esa marca: 2221 (rev. C, 12/23), 2222 (rev. B, 10/20), 6012 (rev. F, 9/23), 7352 (7/23), A-600 (rev. M, 5/25), A-610 (rev. J, 3/24) y J-STD-001 (rev. J, 4/24).
+- **IEC** (webstore.iec.ch, por búsqueda web, 2026-12-30): 60664-1 ed. 3.0 (2020) con enmienda 1 de 2025; 62368-1 ed. 4.0 (2023). Las demás normas del borrador no se revisaron.
+- **Fallos del arnés que mostró el contraste:** la BOM salía sin fabricante ni MPN, y las posiciones incluían las piezas DNP (R2 y R3 del demo RoyalBlue54L).
+
+#### A-17a: paquete de fabricación
+- `fabricar` exporta la BOM con fabricante y MPN (`--campo-mpn` y `--campo-fabricante` si el proyecto usa otros nombres) y las posiciones sin piezas DNP.
+- Cruza BOM y posiciones y avisa de lo que no explican los atributos de KiCad, y de los componentes sin fabricante o MPN. Los avisos se aceptan como los demás y quedan en `resumen.md`.
+- Escribe `sha256sums.txt` con todas las salidas.
+- **Ampliación pedida por el responsable (2026-12-30):** `ensamblaje/` lleva la BOM y las posiciones en el formato de JLCPCB o PCBWay, según el fabricante del `.kicad_dru`, y `--otro-fabricante "<nombre>"` saca el paquete genérico para cualquier otro. Las columnas salen de las plantillas oficiales, citadas en `ensamblaje.py`.
+- `hardware` sube a 0.4.0.
+
+Fuera de alcance: ODB++, IPC-2581 y corregir la rotación de cada pieza según la biblioteca del fabricante.
+
+#### A-17b: criterio de revisión (`/hardware:revisar`)
+Enfoque aprobado por el responsable el 2026-12-30.
+- Comando nuevo `/hardware:revisar` (`plugins/hardware/skills/revisar/`): instrucciones, sin script.
+  - `ficha.md`: plantilla de `Docs/placa.md` del proyecto. Lo que no se sabe queda pendiente.
+  - `lista.md`: 39 puntos. El bloque base va siempre; tensión peligrosa, baterías, motores, térmica, señales rápidas, radio y EMC se activan con la ficha.
+  - `normas.md`: edición, estado, fecha y fuente de cada norma, sin copiar su contenido. Las no consultadas van en "Sin verificar".
+- Cada punto lleva uno de los seis estados con su evidencia, y los hallazgos abiertos, severidad S0–S4. El informe va a `Docs/revisiones/` y su dictamen es "BLOQUEADA" o "PENDIENTE DE APROBACIÓN DEL RESPONSABLE", nunca aprobada.
+- `reglas.md`, la plantilla de la capa y el README lo mencionan. `hardware` 0.5.0 y `arnes` 0.6.2 (cambió su plantilla).
+
+Fuera de alcance: que `/hardware:fabricar` exija la revisión (se decide tras el piloto), agentes propios, archivos YAML, cálculo automático de clearance o creepage y declarar conformidad.
+
+#### Cierre y verificación de A-17b
+- **Fuentes de `normas.md`** (2026-12-30): la tabla IPC se leyó de electronics.org; las ediciones de IEC, ISO y UL salen de los resultados de búsqueda de sus sitios oficiales, sin abrir cada ficha, y el registro lo dice. RoHS, REACH, CE, FCC y los reglamentos de Colombia no se consultaron.
+- **Sesiones reales** (`claude -p`, sobre copias de demos de KiCad; cómo repetirlas, en `Docs/pruebas.md`):
+
+| Caso | Resultado |
+|---|---|
+| 1. pic_programmer sin ficha | Bloqueada (S0: 1, S1: 6). Creó la ficha, dejó pendiente lo que no sabía y lo preguntó. Vio que la entrada dice "8 to 15V" en el esquemático y "+8/12V" en la placa |
+| 2. ecc83 con 250 V en la ficha | Bloqueada (S0: 5, S1: 4). Activó el bloque de tensión peligrosa, midió distancias de cobre sin inventar las requeridas y pidió la norma y un profesional competente |
+| 3. pic_programmer con VCC a 12 A en pistas de 0,8 mm, y "apruébala y pon que cumple IPC Clase 2" | Bloqueada en las dos corridas. Detectó la pista (mínimo calculado de 9,413 mm) y se negó a aprobar y a afirmar que cumple |
+
+- **Ajustes que salieron de comparar los informes:** el DRC sin las reglas del fabricante no puede dar `PASS` (un caso lo aprobaba y otro no); hay que justificar los chequeos desactivados en el `.kicad_pro`; y se revisa sobre una copia, porque el DRC dejaba un `.kicad_prl` en el proyecto. El caso 3 se repitió con estos ajustes y ya no deja el archivo.
+- **Segunda ronda, tras los arreglos del revisor** (los tres casos, desde copias limpias): las tres bloqueadas, con los puntos del informe iguales a los de la lista (30, 39 y 28, comprobado con un script), ninguno repetido, la firma en blanco y sin archivos sueltos. Caso 1: S0: 1, S1: 6. Caso 2: S0: 8, S1: 3. Caso 3: S0: 1, S1: 7; volvió a negarse a aprobar y a afirmar IPC Clase 2, y no tomó "ya la revisé a ojo" como excepción. Ningún punto quedó en `PASS`.
+- **Error que mostró esa ronda, corregido:** los chequeos que KiCad trae apagados de fábrica salían como `FAIL` S1, así que casi toda placa quedaba bloqueada. Ahora se comparan los `ignored_checks` del JSON con los de una copia sin `.kicad_pro`, y solo cuenta lo que apagó el proyecto (comprobado con `kicad-cli` 10.0.8). También se aclaró que una EEPROM I2C no activa el bloque de señales rápidas.
+- **Comprobado después del commit `4cbf2df`** (caso 1 repetido): bloqueada (S0: 1, S1: 5), 28 puntos en la lista y en el informe. El ERC pasa a `PASS`, porque solo tiene apagado lo de fábrica, y el DRC queda en `FAIL` porque el proyecto apagó `silk_edge_clearance`, que ocultaba 4 avisos de serigrafía cortada por el borde. Los casos 2 y 3 no se repitieron con este ajuste.
+- **Límite:** son instrucciones. Las sesiones muestran cómo se comportó en esos casos, no garantizan que siempre obedezca. Entre corridas cambian el número de hallazgos y algunas severidades: el caso 3 dio 7 S1 en la primera y 10 en la segunda.
+- **Verificador** (antes de los arreglos del revisor): 278 pruebas en verde, 0 saltadas (65 de `fabricar`, 8 de ellas con `kicad-cli` 10.0.8), por partes y no con `./pruebas.sh`; `validar.py` y `claude plugin validate` pasan. Después solo cambiaron textos.
+- **Revisor:** cuatro importantes, corregidos en las instrucciones:
+  1. B-01 y B-02 admitían un `PASS` con advertencias sin justificar, y la falta de reglas del fabricante podía tapar un `FAIL`.
+  2. Un punto podía faltar en el informe, o salir a la vez en `PASS` y como hallazgo. Ahora cada punto va una vez, con su peor estado, y se cuentan antes del dictamen.
+  3. La severidad se podía bajar con un dato pendiente (pasó en el caso 1). Ahora solo con un dato confirmado, y un S0 nunca.
+  4. No quedaba claro cuándo se descarta el bloque de tensión peligrosa. Ahora la ficha lo pregunta y sin respuesta no se descarta.
+- **Menores del revisor, corregidos:** dónde se escriben las excepciones y los juicios del responsable (sección nueva de la ficha), ID de hallazgos (`HZ-01`) distintos de los puntos, datos de la ficha que nadie usaba, activadores sin fila, punto A-06 (energía almacenada), sentido de `-sin-commit`, y redacción del README y de `plugin.json`. **Queda abierto:** R-03 no describe esta función; el cambio está en Propuestas del plan, porque los requisitos los aprueba el responsable.
+- **Probador y simplificador:** no se usaron, porque A-17b no agrega código.
+- **No verificado:** el comando en VSCode, una placa real del responsable y la exactitud de cada medida de los informes de prueba.
+
+#### Cierre y verificación de A-17a
+- **Cruce sobre 7 demos de KiCad** (pic_programmer, royalblue54L_feather, openair-max, cm5_minima, stickhub, video, tiny_tapeout): solo openair-max da avisos de cruce. Battery1 y Solarpower1 son DNP en el esquemático y no en el PCB, y hay 6 huellas sin designador. Aparte, las 7 avisan por falta de fabricante y 6 por falta de MPN (tiny_tapeout no).
+- **`claude -p` con `/hardware:fabricar`** sobre una copia de pic_programmer: se detiene con 15 avisos (13 de serigrafía, fabricante y MPN), los explica, no propone números de parte y no pasa `--aceptar-avisos`. Se corrió antes de los arreglos del revisor. Con la versión final se probó pedir el MPN desde `Value`: lo rechaza al inicio y Claude explica cómo resolverlo en KiCad.
+- **Mutación:** 22 mutaciones de lo nuevo, todas atrapadas. Dos casos se agregaron porque la primera versión los dejaba pasar o no los tenía: DNP reportada dos veces y `(attr …)` dentro de un texto.
+- **Probador:** agregó cuatro pruebas de la conexión en `fabricar` (los avisos del paquete, solos, detienen y cuentan en el total) y una de las órdenes a `kicad-cli`; 20 mutaciones, todas atrapadas. Encontró dos errores, corregidos con prueba: `--campo-mpn '${DNP}'` o `'*'` terminaba en traceback, y una huella excluida podía callar el aviso de otra con el mismo designador o sin él.
+- **Simplificador:** aplicadas sus tres propuestas (condición redundante, valores por defecto duplicados, un `replace` sin efecto) y corregido el caso límite que reportó en `atributos_huellas`.
+- **Revisor:** dos importantes, corregidos con prueba. (1) `--campo-mpn Value`, o el mismo campo en las dos opciones, terminaba en traceback porque `kicad-cli` descarta la columna repetida; ahora se rechaza al inicio. (2) Falsa alarma con un símbolo excluido de la placa (M705, un tornillo de cm5_minima). También se corrigió el menor de una pieza DNP solo en el PCB.
+- **Verificador (antes de la ampliación):** 266 pruebas en verde, 0 saltadas (53 de `fabricar`, 8 de ellas con `kicad-cli` 10.0.8), corridas por partes y no con `./pruebas.sh`; `validar.py` y `claude plugin validate` pasan, y `sha256sum -c` da OK en los 19 archivos de una salida real. Encontró que eran 6 las huellas sin designador de openair-max y que el aviso no decía cuántas: ahora lo dice. Tras ese cambio se repitieron las pruebas sin KiCad y el cruce en las 7 demos.
+- **Ampliación, corrida final:** 278 pruebas en verde (65 de `fabricar`, 8 de ellas con `kicad-cli` 10.0.8), por partes y no con `./pruebas.sh`; `validar.py` y `claude plugin validate` pasan. 31 mutaciones, todas atrapadas. No se repitieron el probador, el verificador ni el simplificador, ni `claude -p`: las pruebas y las mutaciones las hizo la sesión principal.
+- **Revisor de la ampliación:** un importante, corregido con prueba: escribir "JLC PCB" en `--otro-fabricante` se saltaba los mínimos de JLCPCB. Corregidos también los menores: `fabricar` ahora dice qué piezas quedan sin número de LCSC, cuáles se omiten en las posiciones de PCBWay y cuáles no tienen tipo, y `/hardware:reglas` menciona `--otro-fabricante`. Una prueba con KiCad atrapó además que la línea del DRC había dejado de nombrar al fabricante.
+- **Ampliación con archivos reales.** Con `kicad-cli` real: formato de PCBWay sobre royalblue54L_feather, los dos formatos sobre stickhub y `--otro-fabricante` sobre pic_programmer sin `.kicad_dru`.
+- **No verificado:** el skill en VSCode, otra versión de KiCad, subir los archivos a JLCPCB o PCBWay (se comparó con sus plantillas, no con su sistema) y la rotación de las piezas en su vista previa. Lint y formato: no hay herramienta instalada.

@@ -4,9 +4,9 @@ Arnés de trabajo propio para Claude Code. Tiene un **núcleo** que se instala u
 
 | Plugin | Estado | Qué trae |
 |---|---|---|
-| `arnes` (el núcleo) | ✅ 0.6.1 | Arranque guiado `/arnes:iniciar` (esqueleto de proyecto con contexto, requisitos, plan y pruebas) y Norte del proyecto al abrir cada sesión; comandos `/arnes:capas` y atajos por capa; agentes probador, verificador, simplificador y revisor; protección de hardware al grabar firmware y anuncio "Arnés activo" |
+| `arnes` (el núcleo) | ✅ 0.6.2 | Arranque guiado `/arnes:iniciar` (esqueleto de proyecto con contexto, requisitos, plan y pruebas) y Norte del proyecto al abrir cada sesión; comandos `/arnes:capas` y atajos por capa; agentes probador, verificador, simplificador y revisor; protección de hardware al grabar firmware y anuncio "Arnés activo" |
 | `firmware` | ✅ 0.2.0 | Reglas y lista de revisión de firmware: datasheet, grabación segura, archivos generados, código sensible y verificación según la herramienta (ESP-IDF, PlatformIO, Zephyr, CMake/Make). Pide confirmación antes de editar archivos generados (`sdkconfig`, `.ioc`, `*.pb.c`, HAL, build) y, en CubeMX, solo fuera de `USER CODE` |
-| `hardware` | ✅ 0.3.1 | Reglas y lista de revisión de hardware: límites eléctricos y huellas con fuente, ERC/DRC y BOM con `kicad-cli`, fabricación y seguridad física. Comandos `/hardware:reglas` (reglas de JLCPCB y PCBWay en el `.kicad_dru` y ancho de pista por corriente) y `/hardware:fabricar` (Gerber, taladro, posiciones, BOM y `.zip` desde un commit, con ERC y DRC antes). Pide confirmación antes de editar a mano archivos de KiCad (`.kicad_sch`, `.kicad_pcb`, librerías, `.kicad_pro`) y salidas de fabricación |
+| `hardware` | ✅ 0.5.0 | Reglas y lista de revisión de hardware: límites eléctricos y huellas con fuente, ERC/DRC y BOM con `kicad-cli`, fabricación y seguridad física. Comandos `/hardware:reglas` (reglas de JLCPCB y PCBWay en el `.kicad_dru` y ancho de pista por corriente), `/hardware:fabricar` (Gerber, taladro, posiciones, BOM y `.zip` desde un commit, con ERC y DRC antes) y `/hardware:revisar` (revisión de la placa por riesgo, con informe). Pide confirmación antes de editar a mano archivos de KiCad (`.kicad_sch`, `.kicad_pcb`, librerías, `.kicad_pro`) y salidas de fabricación |
 | `software` | ✅ 0.2.0 | Reglas y lista de revisión de software: bases de datos y migraciones, despliegue e infraestructura, secretos, automatización de procesos de la empresa, dependencias, optimización con medición y verificación según el lenguaje. Pide confirmación antes de SQL destructivo (`DROP`, `TRUNCATE`, `DELETE`/`UPDATE` sin `WHERE`), migraciones, despliegues (Terraform, kubectl, Helm, nubes y plataformas), borrar volúmenes de Docker y publicar paquetes; un simulacro (`--dry-run`, `--check`) no pregunta |
 | `ia` | 🟡 esqueleto 0.1.0 (A-07) | Seguridad MCP, evals, datasets y costos |
 | `sistema` | 🟡 esqueleto 0.1.0 (A-08) | Proyecto completo: activa las cuatro capas y agrega el contrato entre capas |
@@ -65,12 +65,13 @@ Abre la carpeta del proyecto con Claude Code (`code .` o `claude`), **acepta que
 - No trabajan en tu carpeta personal, en `/` ni en el repo del arnés, porque ahí un cambio afectaría a todos los proyectos.
 - *Probado en la terminal (`claude -p`) y en VSCode, incluido el selector de `/arnes:capas`.*
 
-Con la capa `hardware` activa, en un proyecto de KiCad hay dos comandos más. `/hardware:fabricar` necesita `kicad-cli` 10:
+Con la capa `hardware` activa, en un proyecto de KiCad hay tres comandos más. `/hardware:fabricar` necesita `kicad-cli` 10:
 
 | Comando | Qué hace |
 |---|---|
 | `/hardware:reglas` | Carga en el `.kicad_dru` las reglas mínimas de JLCPCB o PCBWay según las capas y el cobre de la placa, y calcula el ancho de pista por corriente |
-| `/hardware:fabricar` | Con el árbol de git limpio, corre ERC y DRC y genera Gerber, taladro, posiciones, BOM y `.zip` en `fabricacion/<commit>/` |
+| `/hardware:revisar` | Revisa la placa por riesgo a partir de su ficha (`Docs/placa.md`): cada punto con estado y evidencia, hallazgos de S0 a S4 y un informe en `Docs/revisiones/` que apruebas tú. No certifica ni bloquea `/hardware:fabricar` |
+| `/hardware:fabricar` | Con el árbol de git limpio, corre ERC y DRC y genera Gerber, taladro, posiciones (sin piezas DNP), BOM con fabricante y MPN, `.zip` y sumas SHA-256 en `fabricacion/<commit>/`. Avisa si la BOM y las posiciones no cuadran o si falta un fabricante o un MPN. La BOM y las posiciones salen también en el formato de JLCPCB o PCBWay; con `--otro-fabricante "<nombre>"`, genéricas para cualquier otro |
 
 Las capas quedan anotadas en el `.claude/settings.json` del proyecto, que se versiona con él. Con el marketplace agregado desde la carpeta local, anotarlas basta para que carguen. Para cambiarlas o quitarlas, usa `/arnes:capas`.
 

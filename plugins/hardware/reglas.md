@@ -23,11 +23,16 @@
 - **ERC y DRC en verde no prueban que el circuito funcione.** Lo que necesita banco (tensiones, consumo, señales, temperatura) se reporta como "no verificado en placa", con lo que falta medir.
 - Si `kicad-cli` no está instalado, se dice; no se da el ERC o el DRC por pasados.
 
+## Revisión de la placa
+- **`/hardware:revisar`** revisa la placa por riesgo con la ficha `Docs/placa.md` y deja un informe con dictamen. Se recomienda antes de fabricar; `/hardware:fabricar` no lo comprueba.
+- Lo que no se pudo verificar se dice y no cuenta como aprobado. **Evaluado no es certificado:** nunca se afirma que la placa cumple una norma ni que es conforme con CE, FCC, UL o IPC. Aprobarla es del responsable.
+- No se citan de memoria ediciones, cláusulas ni límites de una norma. Las ediciones consultadas están en el registro de ese comando.
+
 ## Fabricación
 - Las salidas de fabricación (Gerber, taladro, posiciones, BOM) se generan desde una versión con commit, y se anota esa versión.
 - Las reglas del fabricante se cargan como reglas de diseño del proyecto antes del DRC final.
 - **`/hardware:reglas`** carga en el `.kicad_dru` los mínimos de JLCPCB o PCBWay según las capas y el cobre de la placa (cada regla cita la página del fabricante y la fecha de consulta) y calcula el ancho de pista por corriente. Se usa al empezar el ruteo y cada vez que cambian las capas, el cobre o el fabricante.
-- **`/hardware:fabricar`** genera las salidas en `fabricacion/<commit>/`: exige el árbol limpio, corre ERC y DRC (con las reglas del proyecto, solo con los mínimos del fabricante y con los valores recomendados) y se detiene si hay errores. Los avisos solo se aceptan con el OK del responsable.
+- **`/hardware:fabricar`** genera las salidas en `fabricacion/<commit>/`: exige el árbol limpio, corre ERC y DRC (con las reglas del proyecto, solo con los mínimos del fabricante y con los valores recomendados) y se detiene si hay errores. La BOM lleva fabricante y MPN, las posiciones no llevan las piezas DNP y `sha256sums.txt` identifica cada archivo. Avisa si la BOM y las posiciones no cuadran o si falta un fabricante o un MPN: se corrige en KiCad (el campo, DNP o los atributos "exclude from BOM", "exclude from board" y "exclude from position files"), no en los `.csv`. Para JLCPCB y PCBWay deja además la BOM y las posiciones en su formato (`ensamblaje/`); con `--otro-fabricante "<nombre>"` saca los archivos genéricos para cualquier otro y avisa que sus mínimos no se comprobaron. Los avisos solo se aceptan con el OK del responsable.
 - **Separación por tensión:** el arnés no trae valores. Cada proyecto los pone como reglas propias en el `.kicad_dru`, **después** del bloque del arnés, con un comentario que cite la fuente (norma, datasheet o requisito del producto). Sin fuente, se pregunta.
 
 ## Seguridad física
