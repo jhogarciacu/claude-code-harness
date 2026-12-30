@@ -5,7 +5,8 @@
   recortado a LIMITE caracteres, y le recuerda que toda tarea debe servir a un requisito.
 - Si no lo tiene, al abrir la sesión (o tras /clear) le pide ofrecer `/arnes:iniciar` una vez; el
   responsable puede decir que no.
-- No actúa en la carpeta personal, en `/` ni en el repo del propio arnés.
+- No actúa en la carpeta personal ni en `/`. En el repo del propio arnés inyecta su Norte como en cualquier
+  proyecto, pero nunca ofrece `/arnes:iniciar`: allí no trabaja, a propósito.
 
 Solo va en el núcleo (no es una copia compartida como `anunciar.py`). Si algo falla no imprime nada y
 sale con 0: un contexto que no se pudo leer no debe trabar la sesión. Solo usa la biblioteca estándar.
@@ -44,11 +45,13 @@ def raiz_proyecto(carpeta: str) -> str:
 
 
 def _excluida(carpeta: str) -> bool:
-    real = os.path.realpath(carpeta)
-    if real in {os.path.realpath(os.path.expanduser("~")), os.path.realpath(os.sep)}:
-        return True
+    return os.path.realpath(carpeta) in {os.path.realpath(os.path.expanduser("~")), os.path.realpath(os.sep)}
+
+
+def _es_el_arnes(carpeta: str) -> bool:
+    """Se reconoce por el nombre del marketplace, no por la ruta: vale en cualquier copia o worktree."""
     try:
-        with open(os.path.join(real, ".claude-plugin", "marketplace.json"), encoding="utf-8") as f:
+        with open(os.path.join(carpeta, ".claude-plugin", "marketplace.json"), encoding="utf-8") as f:
             return json.load(f).get("name") == MARKETPLACE
     except (OSError, ValueError, AttributeError):
         return False
@@ -76,7 +79,7 @@ def construir(carpeta: str, origen: str = "startup") -> dict | None:
         return None
     ruta = os.path.join(carpeta, CONTEXTO)
     if not os.path.isfile(ruta):
-        if origen not in ("startup", "clear"):
+        if origen not in ("startup", "clear") or _es_el_arnes(carpeta):
             return None  # en resume, compact o fork ya se ofreció en esta conversación
         texto = (
             "Arnés: este proyecto no tiene `Docs/contexto.md` (su Norte: qué es, para quién y qué no es). "

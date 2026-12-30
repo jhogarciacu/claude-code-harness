@@ -119,7 +119,6 @@ class PruebasConstruir(unittest.TestCase):
 
     def test_carpetas_excluidas(self):
         self.assertIsNone(contexto.construir(os.sep))
-        self.assertIsNone(contexto.construir(REPO))  # el repo del arnés no tiene Docs/contexto.md
         with tempfile.TemporaryDirectory() as casa, mock.patch.dict(os.environ, {"HOME": casa}):
             self.assertIsNone(contexto.construir(casa))
 
@@ -133,13 +132,15 @@ class PruebasConstruir(unittest.TestCase):
                 self.assertEqual("recortado" in salida, recorta)
                 self.assertEqual(bloque in salida, not recorta)
 
-    def test_repo_del_arnes_excluido_aunque_tenga_contexto(self):
-        """A-11 (3): se reconoce por el nombre del marketplace, no por la ruta ni por faltar contexto.md."""
+    def test_repo_del_arnes_con_su_norte_y_sin_oferta(self):
+        """S1-16: su Norte entra; sin contexto.md no se ofrece iniciar (allí no trabaja)."""
         with tempfile.TemporaryDirectory() as carpeta:
             proyecto(carpeta, NORTE)
             os.makedirs(os.path.join(carpeta, ".claude-plugin"))
             with open(os.path.join(carpeta, ".claude-plugin", "marketplace.json"), "w", encoding="utf-8") as f:
                 json.dump({"name": contexto.MARKETPLACE}, f)
+            self.assertIn("Controlador de riego", texto(contexto.construir(carpeta)))
+            os.remove(os.path.join(carpeta, "Docs", "contexto.md"))
             self.assertIsNone(contexto.construir(carpeta))
 
     def test_subcarpeta_de_la_casa_no_se_excluye(self):
@@ -161,7 +162,9 @@ class PruebasConstruir(unittest.TestCase):
                 self.assertIn("/arnes:iniciar", texto(contexto.construir(carpeta)))
 
     def test_subcarpetas_usan_la_raiz_del_proyecto(self):
-        self.assertIsNone(contexto.construir(os.path.join(REPO, "plugins", "arnes")))  # dentro del repo del arnés
+        salida = texto(contexto.construir(os.path.join(REPO, "plugins", "arnes")))
+        self.assertIn("Un arnés para Claude Code", salida)  # el Norte real de este repo, entero
+        self.assertNotIn("recortado", salida)
         with tempfile.TemporaryDirectory() as carpeta:
             proyecto(carpeta, NORTE)
             os.makedirs(os.path.join(carpeta, ".git"))
