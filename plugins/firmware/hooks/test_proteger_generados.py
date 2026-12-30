@@ -177,10 +177,101 @@ class PruebasCubeMX(unittest.TestCase):
         self.assertIsNone(self.edit("esto no está en el archivo"))
 
 
+class PruebasBash(unittest.TestCase):
+    """S1-07: escribir un archivo generado desde Bash también pregunta."""
+
+    def pregunta(self, comando, cwd="/p"):
+        return evaluar("Bash", {"command": comando}, "/p", cwd)
+
+    def test_r04_piden_confirmacion(self):
+        for comando in [
+            "sed -i s/a/b/ sdkconfig",
+            "sed -i.bak -e s/a/b/ -e s/c/d/ main/sdkconfig",
+            "sed -Ei 's/a/b/' x.txt sdkconfig",
+            "sed --in-place --expression=s/a/b/ sdkconfig",
+            "sed -i -f cambios.sed sdkconfig",
+            "perl -pi -e 's/a/b/' proto/m.pb.h",
+            "echo hola > proto/m.pb.c",
+            "echo hola >proto/m.pb.c",
+            "printf x >> sdkconfig",
+            "cat a &> sdkconfig",
+            "cat a >| sdkconfig",
+            "> sdkconfig",
+            "echo x 2>/dev/null > sdkconfig",
+            "cat <<EOF > sdkconfig\nCONFIG_X=y\nEOF",
+            "cat > sdkconfig <<'EOF'\nCONFIG_X=y\nEOF",
+            "echo x | sudo tee -a sdkconfig",
+            "cp otro sdkconfig",
+            "cp nuevo/sdkconfig ./",
+            "mv viejo.ioc placa.ioc",
+            "install -m 644 a dependencies.lock",
+            "truncate -s 0 sdkconfig",
+            "patch sdkconfig < cambio.diff",
+            "dd if=a of=sdkconfig",
+            "cd firmware && sed -i s/a/b/ sdkconfig",
+            "cd Drivers/CMSIS && echo x > core_cm4.h",
+            "make; (echo x > sdkconfig)",
+            "ls\necho x > sdkconfig",
+            "bash -c 'echo x > sdkconfig'",
+            "bash -c \"bash -c 'sed -i s/a/b/ sdkconfig'\"",
+            "bash <<EOF\necho x > sdkconfig\nEOF",
+            "echo 'mi texto' > 'sdkconfig'",
+        ]:
+            with self.subTest(comando=comando):
+                self.assertIsNotNone(self.pregunta(comando))
+
+    def test_r04_no_piden_confirmacion(self):
+        for comando in [
+            "cat sdkconfig",
+            "grep CONFIG_X sdkconfig > salida.txt",
+            "grep '>' sdkconfig",
+            'grep ">" sdkconfig',
+            "grep \\> sdkconfig",
+            "echo 'a > sdkconfig'",
+            "git commit -m 'cambia x > sdkconfig'",
+            "sed -n 1,5p sdkconfig",
+            "sed s/a/b/ sdkconfig > nuevo.txt",
+            "sed -i s/foo/sdkconfig/ README.md",
+            "sed -i -e s/foo/sdkconfig/ README.md",
+            "sort < sdkconfig",
+            "cp sdkconfig sdkconfig.respaldo",
+            "cp sdkconfig /tmp/",
+            "cd /tmp && cp /p/sdkconfig .",
+            "rm sdkconfig",
+            "rm -rf build managed_components",
+            "idf.py build > build/registro.txt 2>&1",
+            "cp build/app.bin build/copia.bin",
+            "echo x > sdkconfig.defaults",
+            "cat <<EOF > notas.md\necho x > sdkconfig\nEOF",
+            "echo 'sin cerrar > sdkconfig",
+            "bash -c 'cat sdkconfig'",
+            "",
+        ]:
+            with self.subTest(comando=comando):
+                self.assertIsNone(self.pregunta(comando))
+
+    def test_r04_archivo_de_cubemx(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            with open(os.path.join(carpeta, "main.c"), "w", encoding="utf-8") as f:
+                f.write(MAIN_CUBEMX)
+            with open(os.path.join(carpeta, "app.c"), "w", encoding="utf-8") as f:
+                f.write("int x;\n")
+            self.assertIn("USER CODE", self.pregunta("sed -i s/a/b/ main.c", carpeta))
+            self.assertIsNone(self.pregunta("sed -i s/a/b/ app.c", carpeta))
+            self.assertIsNone(self.pregunta("cat main.c", carpeta))
+
+    def test_r04_copiar_a_una_carpeta(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            os.makedirs(os.path.join(carpeta, "destino"))
+            self.assertIsNotNone(self.pregunta("cp otro/sdkconfig destino", carpeta))
+            self.assertIsNone(self.pregunta("cp otro/app.c destino", carpeta))
+
+
 class PruebasEntrada(unittest.TestCase):
     def test_herramientas_y_entradas_raras(self):
         self.assertIsNone(evaluar("Read", {"file_path": "sdkconfig"}))
-        self.assertIsNone(evaluar("Bash", {"command": "sed -i s/a/b/ sdkconfig"}))
+        self.assertIsNone(evaluar("Bash", {"command": 5}))
+        self.assertIsNone(evaluar("Bash", {}))
         self.assertIsNone(evaluar("Edit", None))
         self.assertIsNone(evaluar("Edit", {"file_path": 5}))
         self.assertIsNotNone(evaluar("NotebookEdit", {"notebook_path": "/p/build/x.ipynb"}))
@@ -199,10 +290,15 @@ class PruebasEntrada(unittest.TestCase):
         self.assertEqual(salida["permissionDecision"], "ask")
         self.assertIn("menuconfig", salida["permissionDecisionReason"])
 
+    def test_r04_salida_ask_en_bash(self):
+        r = self.correr(json.dumps({"tool_name": "Bash", "tool_input": {"command": "echo x > sdkconfig"}, "cwd": "/p"}))
+        self.assertEqual(json.loads(r.stdout)["hookSpecificOutput"]["permissionDecision"], "ask")
+
     def test_sin_salida_y_entradas_invalidas(self):
         for entrada in [
             '{"tool_name": "Edit", "tool_input": {"file_path": "/p/main/app.c"}}',
             "no es json",
+            '{"tool_name": "Bash", "tool_input": {"command": "echo x > /p/a\\u0000/sdkconfig"}, "cwd": 5}',
             "[1]",
             "null",
             '{"tool_name": ["Edit"], "tool_input": {"file_path": "/p/sdkconfig"}}',

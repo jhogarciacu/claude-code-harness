@@ -12,6 +12,7 @@ Propuestas al planear A-02 a A-08; el arnés está construido sobre ellas.
 ## Registro
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-30 | S1-07: la detección por Bash va en el hook de la capa `firmware`, no en el del núcleo. En Bash no pregunta por carpetas de compilación, por borrar ni por escribir fuera del proyecto | Así solo actúa donde hay archivos generados de firmware. Guardar un log en `build/` o borrar `sdkconfig` para regenerarlo es trabajo normal. Criterio mío |
 | 2026-12-30 | S1-05: grabar se bloquea en `auto`, y también en `bypassPermissions` y `dontAsk` | El responsable aprobó bloquear en modo automático. En los otros dos tampoco hay quien confirme. Incluirlos es criterio mío |
 | 2026-12-30 | S1-03: `ruff` corre con `uvx` y la versión fijada (0.17.8), líneas de 120 y reglas E, W, F, I, B, UP y SIM, sin E501 ni B905. Sin `uvx`, `./pruebas.sh` sale en rojo | No instala nada en el sistema y da igual resultado en cada equipo. Un lint que se salta en silencio parecería aprobado. E501 solo marcaba textos largos, y B905, recorridos de listas de largo distinto que son a propósito. Criterio mío; `ruff` lo aprobó el responsable |
 | 2026-12-30 | A-17b: el criterio de revisión va en el comando `/hardware:revisar` y no en `reglas.md`. Es una recomendación: `/hardware:fabricar` no la exige | `reglas.md` se carga en cada sesión. Si debe bloquear se decide después de usarla en el piloto. Lo aprobó el responsable |

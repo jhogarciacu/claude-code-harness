@@ -12,7 +12,7 @@
 - Proyectos de STM32CubeMX: la fuente es el `.ioc`. En el código generado solo se escribe dentro de los bloques `USER CODE BEGIN`/`USER CODE END`. El resto se pierde al regenerar.
 - Código de protobuf o nanopb (`*.pb.c`, `*.pb.h`), la configuración que genera Kconfig (`autoconf.h`, `.config`) y todo lo que esté en carpetas de build: se cambia la fuente (`.proto`, `.options`, Kconfig, `prj.conf`) y se regenera.
 - Código del fabricante (HAL, CMSIS, `managed_components/`) no se modifica. Si hace falta un parche, se propone y se documenta.
-- El hook de esta capa pide confirmación antes de editar con Edit, Write o MultiEdit la mayoría de estos archivos; en CubeMX, solo si se cambia algo fuera de `USER CODE`. No ve lo que se hace por Bash (`sed -i`, `echo >`): la regla aplica igual.
+- El hook de esta capa pide confirmación antes de editar con Edit, Write o MultiEdit la mayoría de estos archivos; en CubeMX, solo si se cambia algo fuera de `USER CODE`. En Bash ve las formas comunes de escribir (`>`, `tee`, `sed -i`, `cp`, `mv`…), pero no lo que haga un script, `python -c` o `find -exec`: la regla aplica igual.
 
 ## Código sensible
 - Drivers, rutinas de interrupción, secciones críticas, arranque y linker script no se simplifican, reordenan ni "limpian" sin OK.

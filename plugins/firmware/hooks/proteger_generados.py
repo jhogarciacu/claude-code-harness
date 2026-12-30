@@ -10,8 +10,15 @@ edición se simula en memoria (respetando `replace_all` y el orden de MultiEdit)
 y se compara todo lo que queda **fuera** de los bloques antes y después. Si solo
 cambia el contenido de los bloques, no pregunta.
 
-Cubre Edit, Write, MultiEdit y NotebookEdit. Límite conocido: un `sed -i` o un
-`echo >` por Bash no pasan por aquí.
+Cubre Edit, Write, MultiEdit y NotebookEdit, y en Bash las formas comunes de
+escribir un archivo: `>`, `>>`, `tee`, `sed -i`, `perl -i`, `cp`, `mv`,
+`install`, `truncate`, `patch` y `dd of=`, también dentro de `bash -c "..."`.
+En Bash no pregunta por las carpetas de compilación: guardar ahí un log o copiar
+un binario es normal. Tampoco por borrar, que es parte de regenerar, ni por escribir fuera del
+proyecto y de la carpeta actual.
+
+Límite conocido: analiza el texto del comando. No ve lo que escribe un script,
+`python -c`, `find -exec`, `xargs` ni una ruta guardada en una variable.
 
 Si la entrada no es válida, no dice nada y sale con 0: un error del hook no
 debe trabar el trabajo. Solo usa la biblioteca estándar.
@@ -22,6 +29,7 @@ from __future__ import annotations
 import json
 import os
 import re
+import shlex
 import sys
 
 HERRAMIENTAS = {"Edit", "Write", "MultiEdit", "NotebookEdit"}
@@ -40,8 +48,8 @@ def _relativa(ruta: str, base: str | None) -> list[str]:
     return [p for p in real.split(os.sep) if p]
 
 
-def motivo_por_ruta(ruta: str, base: str | None = None) -> str | None:
-    """Motivo para pedir confirmación según la ruta, o None."""
+def motivo_por_ruta(ruta: str, base: str | None = None, con_build: bool = True) -> str | None:
+    """Motivo para pedir confirmación según la ruta, o None. `con_build`: si cuentan las carpetas de compilación."""
     partes = _relativa(ruta, base)
     nombre = partes[-1] if partes else ""
     carpetas = partes[:-1]
@@ -61,7 +69,7 @@ def motivo_por_ruta(ruta: str, base: str | None = None) -> str | None:
         return "es código del fabricante (HAL/CMSIS); un parche se propone y se documenta aparte"
     if "Middlewares" in carpetas and any(c in {"Third_Party", "ST"} for c in carpetas):
         return "es middleware que agrega CubeMX (FreeRTOS, USB de ST…); un parche se propone y se documenta aparte"
-    if any(_BUILD.match(c) for c in carpetas):
+    if con_build and any(_BUILD.match(c) for c in carpetas):
         return "está en una carpeta de compilación; se regenera en cada build"
     return None
 
@@ -123,8 +131,168 @@ def motivo_cubemx(ruta: str, herramienta: str, entrada: dict) -> str | None:
     return f"`{os.path.basename(ruta)}` lo genera STM32CubeMX y esta edición cambia algo fuera de los bloques USER CODE, que se pierde al regenerar"
 
 
-def evaluar(herramienta: str, entrada: dict, base: str | None = None) -> str | None:
-    if not isinstance(herramienta, str) or herramienta not in HERRAMIENTAS or not isinstance(entrada, dict):
+# ---------------------------------------------------------------------------
+# Bash: qué archivos escribe un comando
+
+_PUNTUACION = "();<>|&\n"
+_SEPARADORES = set("();|&\n")
+_SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval"}
+_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
+_PROFUNDIDAD_MAX = 4
+# `<`, `>` y demás entre comillas son texto: se cambian por caracteres de uso privado mientras se separa.
+_OCULTAR = {ord(c): chr(0xE000 + i) for i, c in enumerate(_PUNTUACION)}
+_MOSTRAR = {0xE000 + i: c for i, c in enumerate(_PUNTUACION)}
+_CITADO = re.compile(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S)
+
+
+def _sin_heredocs(comando: str) -> str:
+    """Quita el cuerpo de los heredocs, que es texto, salvo el que recibe una shell (`bash <<EOF`)."""
+    lineas, salida, i = comando.split("\n"), [], 0
+    while i < len(lineas):
+        linea = lineas[i]
+        salida.append(linea)
+        i += 1
+        for marca in _HEREDOC.finditer(linea):
+            cuerpo = []
+            while i < len(lineas) and lineas[i].strip() != marca.group(2):
+                cuerpo.append(lineas[i])
+                i += 1
+            i += 1  # la línea de cierre
+            programa = re.split(r"[;&|(]", linea[: marca.start()])[-1].split()
+            if programa and os.path.basename(programa[0]) in _SHELLS:
+                salida.extend(cuerpo)
+    return "\n".join(salida)
+
+
+def _tokens(comando: str) -> list[str]:
+    lex = shlex.shlex(
+        _CITADO.sub(lambda m: m.group().translate(_OCULTAR), comando), posix=True, punctuation_chars=_PUNTUACION
+    )
+    lex.whitespace = " \t\r"
+    lex.whitespace_split = True
+    lex.commenters = ""
+    return list(lex)
+
+
+def _editados_en_sitio(args: list[str]) -> list[str]:
+    """Archivos de `sed -i` o `perl -i`. El primer argumento es el programa, salvo que venga con `-e` o `-f`."""
+    if not any(re.match(r"^(-[A-Za-z]*i|--in-place)", a) for a in args):
+        return []
+    archivos, hay_programa, saltar = [], False, False
+    for a in args:
+        if saltar:
+            saltar = False
+        elif re.match(r"^-[A-Za-z]*[ef]$", a) or a in {"--expression", "--file"}:
+            hay_programa = saltar = True
+        elif a.startswith(("--expression=", "--file=")):
+            hay_programa = True
+        elif not a.startswith("-"):
+            archivos.append(a)
+    return archivos if hay_programa else archivos[1:]
+
+
+def _destinos(programa: str, args: list[str], cwd: str) -> list[str]:
+    """Archivos que escribe un programa conocido."""
+    rutas = [a for a in args if not a.startswith("-")]
+    if programa in {"sed", "perl"}:
+        return _editados_en_sitio(args)
+    if programa in {"tee", "truncate"}:
+        return rutas
+    if programa == "patch":
+        return rutas[:1]
+    if programa == "dd":
+        return [a[3:] for a in args if a.startswith("of=")]
+    if programa in {"cp", "mv", "install"} and len(rutas) > 1:
+        destino = rutas[-1]
+        if destino.endswith("/") or os.path.isdir(os.path.join(cwd, destino)):
+            return [os.path.join(destino, os.path.basename(r.rstrip("/"))) for r in rutas[:-1]]
+        return [destino]
+    return []
+
+
+_ESCRIBEN = {"sed", "perl", "tee", "truncate", "patch", "dd", "cp", "mv", "install"}
+
+
+def escritos_por_bash(comando: str, cwd: str, profundidad: int = 0) -> list[str]:
+    """Rutas (absolutas si `cwd` lo es) de los archivos que el comando escribe."""
+    try:
+        tokens = _tokens(_sin_heredocs(comando))
+    except ValueError:  # comillas sin cerrar: Bash tampoco lo ejecuta
+        return []
+    escritos: list[str] = []
+    segmento: list[str] = []
+    en_redireccion = None
+    for token in [*tokens, "\n"]:
+        if set(token) <= set(_PUNTUACION) and "<" not in token and ">" not in token or set(token) <= _SEPARADORES:
+            cwd = _cerrar_segmento(segmento, cwd, escritos, profundidad)
+            segmento, en_redireccion = [], None
+        elif set(token) <= set(_PUNTUACION):
+            en_redireccion = token
+        else:
+            texto = token.translate(_MOSTRAR)
+            if en_redireccion is None:
+                segmento.append(texto)
+            elif ">" in en_redireccion:
+                escritos.append(os.path.join(cwd, texto))
+            en_redireccion = None
+    return escritos
+
+
+def _cerrar_segmento(segmento: list[str], cwd: str, escritos: list[str], profundidad: int) -> str:
+    """Agrega a `escritos` lo que escribe un segmento y devuelve la carpeta en la que queda la shell."""
+    if len(segmento) == 2 and segmento[0] == "cd":
+        return os.path.join(cwd, segmento[1])
+    for i, token in enumerate(segmento):
+        programa = os.path.basename(token)
+        if programa in _ESCRIBEN:
+            escritos.extend(os.path.join(cwd, r) for r in _destinos(programa, segmento[i + 1 :], cwd))
+            break
+        if programa in _SHELLS and profundidad < _PROFUNDIDAD_MAX:
+            for interno in segmento[i + 1 :]:
+                if " " in interno:
+                    escritos.extend(escritos_por_bash(interno, cwd, profundidad + 1))
+            break
+    return cwd
+
+
+def motivo_bash(comando: str, base: str | None, cwd: str) -> str | None:
+    for ruta in escritos_por_bash(comando, cwd):
+        try:
+            if base and not (_dentro(ruta, base) or _dentro(ruta, cwd)):
+                continue  # una copia fuera del proyecto, por ejemplo en /tmp
+            motivo = motivo_por_ruta(ruta, base, con_build=False)
+            if motivo is None and _es_cubemx(ruta):
+                motivo = (
+                    f"`{os.path.basename(ruta)}` lo genera STM32CubeMX y por Bash no se puede comprobar que el cambio "
+                    "quede dentro de los bloques USER CODE; con Edit sí"
+                )
+        except ValueError:  # un byte nulo en la ruta
+            continue
+        if motivo:
+            return motivo
+    return None
+
+
+def _dentro(ruta: str, carpeta: str) -> bool:
+    real = os.path.realpath(carpeta)
+    return os.path.commonpath([os.path.realpath(ruta), real]) == real
+
+
+def _es_cubemx(ruta: str) -> bool:
+    try:
+        with open(ruta, encoding="utf-8", errors="replace") as f:
+            return "USER CODE BEGIN" in f.read()
+    except OSError:
+        return False
+
+
+def evaluar(herramienta: str, entrada: dict, base: str | None = None, cwd: str = "") -> str | None:
+    if not isinstance(herramienta, str) or not isinstance(entrada, dict):
+        return None
+    if herramienta == "Bash":
+        comando = entrada.get("command")
+        return motivo_bash(comando, base, cwd) if isinstance(comando, str) else None
+    if herramienta not in HERRAMIENTAS:
         return None
     ruta = entrada.get("notebook_path") if herramienta == "NotebookEdit" else entrada.get("file_path")
     if not isinstance(ruta, str) or not ruta:
@@ -146,7 +314,13 @@ def main() -> int:
     if not isinstance(datos, dict):
         return 0
     base = os.environ.get("CLAUDE_PROJECT_DIR") or datos.get("cwd")
-    motivo = evaluar(datos.get("tool_name"), datos.get("tool_input"), base if isinstance(base, str) else None)
+    cwd = datos.get("cwd")
+    motivo = evaluar(
+        datos.get("tool_name"),
+        datos.get("tool_input"),
+        base if isinstance(base, str) else None,
+        cwd if isinstance(cwd, str) else "",
+    )
     if motivo:
         salida = {
             "hookSpecificOutput": {
