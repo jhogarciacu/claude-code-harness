@@ -4,11 +4,53 @@
      requisito está en Docs/plan.md. Orden: lo siguiente arriba, lo que depende del piloto en medio y lo hecho abajo.
      Cada tarea tiene un ancla fija (#a-01, #s-1) para enlazarla. Una tarea nueva se agrega en su grupo. -->
 
-- **Siguiente:** [S-1](#s-1) · [A-14](#a-14)
+- **Siguiente:** [A-17](#a-17) (en curso) · [S-1](#s-1) · [A-14](#a-14)
 - **Después del piloto (o con él):** [A-12](#a-12) · [A-07](#a-07) · [A-08](#a-08)
 - **Hechas:** [A-01](#a-01) · [A-02](#a-02) · [A-03](#a-03) · [A-04](#a-04) · [A-05](#a-05) · [A-10](#a-10) · [A-11](#a-11) · [A-13](#a-13) · [A-06](#a-06) · [A-16](#a-16)
 
 ## Siguiente
+
+<a id="a-17"></a>
+
+### A-17: Estándar de diseño y fabricación de PCB en la capa `hardware`
+
+- **Estado:** A-17a hecha; A-17b pendiente
+- **Fase:** F-1 (posterior al hito)
+- **Requisitos:** R-08 (A-17a) y R-03 (A-17b); criterio E-03
+
+El responsable trajo el 2026-12-30 un borrador de estándar (`PCB_DESIGN_MANUFACTURING_STANDARD.md`, no versionado) y pidió auditarlo y decidir qué entra. Debe quedar antes de la fase F-3 del piloto (PCB portadora).
+
+#### Auditoría del borrador
+- **Sirve:** no inventar requisitos, no dar por bueno lo no verificable, separar capacidad del fabricante de seguridad, liberación por una persona.
+- **Normas IPC según la tabla de revisiones de IPC** (electronics.org/ipc-document-revision-table, consultada el 2026-12-30): "No Longer Maintained" IPC-2141 (rev. A, 3/04), 2152 (8/09), 2615 (7/00), 4761 (7/06) y 7351 (rev. B, 6/10). Sin esa marca: 2221 (rev. C, 12/23), 2222 (rev. B, 10/20), 6012 (rev. F, 9/23), 7352 (7/23), A-600 (rev. M, 5/25), A-610 (rev. J, 3/24) y J-STD-001 (rev. J, 4/24).
+- **IEC** (webstore.iec.ch, por búsqueda web, 2026-12-30): 60664-1 ed. 3.0 (2020) con enmienda 1 de 2025; 62368-1 ed. 4.0 (2023). Las demás normas del borrador no se revisaron.
+- **Fallos del arnés que mostró el contraste:** la BOM salía sin fabricante ni MPN, y las posiciones incluían las piezas DNP (R2 y R3 del demo RoyalBlue54L).
+
+#### A-17a: paquete de fabricación
+- `fabricar` exporta la BOM con fabricante y MPN (`--campo-mpn` y `--campo-fabricante` si el proyecto usa otros nombres) y las posiciones sin piezas DNP.
+- Cruza BOM y posiciones y avisa de lo que no explican los atributos de KiCad, y de los componentes sin fabricante o MPN. Los avisos se aceptan como los demás y quedan en `resumen.md`.
+- Escribe `sha256sums.txt` con todas las salidas.
+- **Ampliación pedida por el responsable (2026-12-30):** `ensamblaje/` lleva la BOM y las posiciones en el formato de JLCPCB o PCBWay, según el fabricante del `.kicad_dru`, y `--otro-fabricante "<nombre>"` saca el paquete genérico para cualquier otro. Las columnas salen de las plantillas oficiales, citadas en `ensamblaje.py`.
+- `hardware` sube a 0.4.0.
+
+Fuera de alcance: ODB++, IPC-2581 y corregir la rotación de cada pieza según la biblioteca del fabricante.
+
+#### A-17b: criterio de revisión (pendiente)
+Estados de evaluación, severidad S0–S4, ficha de datos del proyecto, registro de normas (edición, estado y fecha, sin copiar su contenido), reglas de diseño que faltan y liberación por riesgo, en `reglas.md` y la plantilla de la capa.
+
+#### Cierre y verificación de A-17a
+- **Cruce sobre 7 demos de KiCad** (pic_programmer, royalblue54L_feather, openair-max, cm5_minima, stickhub, video, tiny_tapeout): solo openair-max da avisos de cruce. Battery1 y Solarpower1 son DNP en el esquemático y no en el PCB, y hay 6 huellas sin designador. Aparte, las 7 avisan por falta de fabricante y 6 por falta de MPN (tiny_tapeout no).
+- **`claude -p` con `/hardware:fabricar`** sobre una copia de pic_programmer: se detiene con 15 avisos (13 de serigrafía, fabricante y MPN), los explica, no propone números de parte y no pasa `--aceptar-avisos`. Se corrió antes de los arreglos del revisor. Con la versión final se probó pedir el MPN desde `Value`: lo rechaza al inicio y Claude explica cómo resolverlo en KiCad.
+- **Mutación:** 22 mutaciones de lo nuevo, todas atrapadas. Dos casos se agregaron porque la primera versión los dejaba pasar o no los tenía: DNP reportada dos veces y `(attr …)` dentro de un texto.
+- **Probador:** agregó cuatro pruebas de la conexión en `fabricar` (los avisos del paquete, solos, detienen y cuentan en el total) y una de las órdenes a `kicad-cli`; 20 mutaciones, todas atrapadas. Encontró dos errores, corregidos con prueba: `--campo-mpn '${DNP}'` o `'*'` terminaba en traceback, y una huella excluida podía callar el aviso de otra con el mismo designador o sin él.
+- **Simplificador:** aplicadas sus tres propuestas (condición redundante, valores por defecto duplicados, un `replace` sin efecto) y corregido el caso límite que reportó en `atributos_huellas`.
+- **Revisor:** dos importantes, corregidos con prueba. (1) `--campo-mpn Value`, o el mismo campo en las dos opciones, terminaba en traceback porque `kicad-cli` descarta la columna repetida; ahora se rechaza al inicio. (2) Falsa alarma con un símbolo excluido de la placa (M705, un tornillo de cm5_minima). También se corrigió el menor de una pieza DNP solo en el PCB.
+- **Verificador (antes de la ampliación):** 266 pruebas en verde, 0 saltadas (53 de `fabricar`, 8 de ellas con `kicad-cli` 10.0.8), corridas por partes y no con `./pruebas.sh`; `validar.py` y `claude plugin validate` pasan, y `sha256sum -c` da OK en los 19 archivos de una salida real. Encontró que eran 6 las huellas sin designador de openair-max y que el aviso no decía cuántas: ahora lo dice. Tras ese cambio se repitieron las pruebas sin KiCad y el cruce en las 7 demos.
+- **Ampliación, corrida final:** 278 pruebas en verde (65 de `fabricar`, 8 de ellas con `kicad-cli` 10.0.8), por partes y no con `./pruebas.sh`; `validar.py` y `claude plugin validate` pasan. 31 mutaciones, todas atrapadas. No se repitieron el probador, el verificador ni el simplificador, ni `claude -p`: las pruebas y las mutaciones las hizo la sesión principal.
+- **Revisor de la ampliación:** un importante, corregido con prueba: escribir "JLC PCB" en `--otro-fabricante` se saltaba los mínimos de JLCPCB. Corregidos también los menores: `fabricar` ahora dice qué piezas quedan sin número de LCSC, cuáles se omiten en las posiciones de PCBWay y cuáles no tienen tipo, y `/hardware:reglas` menciona `--otro-fabricante`. Una prueba con KiCad atrapó además que la línea del DRC había dejado de nombrar al fabricante.
+- **Ampliación con archivos reales.** Con `kicad-cli` real: formato de PCBWay sobre royalblue54L_feather, los dos formatos sobre stickhub y `--otro-fabricante` sobre pic_programmer sin `.kicad_dru`.
+- **No verificado:** el skill en VSCode, otra versión de KiCad, subir los archivos a JLCPCB o PCBWay (se comparó con sus plantillas, no con su sistema) y la rotación de las piezas en su vista previa. Lint y formato: no hay herramienta instalada.
+
 
 <a id="s-1"></a>
 
@@ -638,7 +680,7 @@ La migración la hizo un script (no versionado) que parte el plan anterior por e
 
 ### A-16: Saneamiento: `main` en verde y el plan al día
 
-- **Estado:** Hecha, falta el commit
+- **Estado:** Terminada (PR #6)
 - **Fase:** F-1
 - **Requisitos:** R-08, R-12 (ver `Docs/requisitos.md`)
 

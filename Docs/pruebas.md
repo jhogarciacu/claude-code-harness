@@ -32,7 +32,7 @@
 | R-05 | `plugins/arnes/skills/capas/test_esqueleto.py`, `test_arnes.py`; `claude -p` de `/arnes:iniciar` (A-11) | Unitarias, sesión real | Pasa |
 | R-06 | `plugins/arnes/hooks/test_contexto.py`; `claude -p` con tarea fuera de alcance (A-11) | Unitarias, sesión real | Pasa |
 | R-07 | Uso en cada tarea (ver `Docs/tareas.md`) | Sesión real | Pasa desde A-11 |
-| R-08 | `plugins/hardware/skills/fabricar/test_fabricacion.py`; `test_fabricar` compara cada línea de "Avisos aceptados" del `resumen.md` con los avisos contados desde los informes de la misma corrida (exactos, sin depender de las bibliotecas instaladas) | Unitarias, integración | Pasa en este equipo (`kicad-cli` 10.0.8); sin KiCad se saltan |
+| R-08 | `plugins/hardware/skills/fabricar/test_fabricacion.py`; `PruebasPaquete` y `test_dnp_y_campos_propios` cubren la BOM con MPN, las piezas DNP, el cruce con las posiciones y las sumas SHA-256; `PruebasEnsamblaje` y `test_otro_fabricante`, los formatos de JLCPCB y PCBWay y la salida genérica (A-17a); `test_fabricar` compara cada línea de "Avisos aceptados" del `resumen.md` con los avisos contados desde los informes de la misma corrida (exactos, sin depender de las bibliotecas instaladas) | Unitarias, integración | Pasa en este equipo (`kicad-cli` 10.0.8); sin KiCad se saltan |
 | R-09 | — (revisión de imports por el revisor) | — | Parcial |
 | R-10 | `claude -p` por tarea; VSCode por el responsable | Sesión real, aceptación | Parcial |
 | R-11 | Revisor | — | Pasa por revisión |

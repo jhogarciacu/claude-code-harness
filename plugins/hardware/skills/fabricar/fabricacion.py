@@ -7,10 +7,15 @@ Subcomandos (todos aceptan --proyecto <carpeta>; por defecto, la carpeta actual)
          [--escribir]        ...y lo escribe en el .kicad_dru del proyecto (crea el archivo o
                              reemplaza solo el bloque del arnés; las reglas propias se conservan).
   pista --corriente A ...    Ancho de pista para una corriente (fórmula de la calculadora de KiCad).
-  fabricar [--aceptar-avisos] [--rehacer]
+  fabricar [--otro-fabricante NOMBRE] [--aceptar-avisos] [--rehacer]
+           [--campo-mpn C] [--campo-fabricante C] [--campo-lcsc C]
                              Con el árbol de git limpio: ERC, DRC con las reglas del fabricante,
                              DRC con los valores recomendados, y Gerber, taladro, posiciones, BOM
-                             y .zip en fabricacion/<commit>/.
+                             (con fabricante y MPN), .zip y SHA-256 en fabricacion/<commit>/. Avisa
+                             si la BOM y las posiciones no cuadran o si falta un MPN. En ensamblaje/
+                             van la BOM y las posiciones en el formato del fabricante del .kicad_dru.
+                             Con --otro-fabricante sirve para cualquiera: salen solo los archivos
+                             genéricos y se avisa que no se comprobaron sus mínimos.
 
 Salida: 0 si todo bien, 1 si se detuvo (error o violaciones), 2 si el uso es incorrecto.
 Solo usa la biblioteca estándar y kicad-cli (KiCad 10).
@@ -19,7 +24,9 @@ Solo usa la biblioteca estándar y kicad-cli (KiCad 10).
 from __future__ import annotations
 
 import argparse
+import csv
 import glob
+import hashlib
 import json
 import math
 import os
@@ -32,10 +39,12 @@ import zipfile
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
+import ensamblaje  # noqa: E402
 import fabricantes  # noqa: E402
 
 INICIO = "# >>> arnés hardware: reglas del fabricante (generado; se regenera con /hardware:reglas)"
 FIN = "# <<< arnés hardware"
+CAMPOS_BOM = ["Reference", "Value", "Footprint", "QUANTITY", "DNP", "EXCLUDE_FROM_BOARD"]
 CAPAS_GERBER = ["F.Mask", "B.Mask", "F.SilkS", "B.SilkS", "F.Paste", "B.Paste", "Edge.Cuts"]
 
 # Calculadora de ancho de pista de KiCad 10.0.8 (implementa IPC-2221):
@@ -243,6 +252,78 @@ def cobre_a_um(texto: str) -> float:
     return valor * UM_POR_OZ_KICAD if m.group(2) == "oz" else valor
 
 
+# --------------------------------------------------------------------------- BOM y posiciones
+
+def atributos_huellas(texto_pcb: str) -> dict[str, set[str]]:
+    """Atributos de cada huella del PCB (exclude_from_pos_files, exclude_from_bom, dnp…) por designador.
+
+    Si varias huellas comparten designador (o no tienen), una exclusión vale solo si la llevan todas: un logo
+    excluido no puede callar el aviso de una pieza real. DNP vale con que la lleve una, porque hace avisar.
+    """
+    salida: dict[str, set[str]] = {}
+    for trozo in re.split(r'\(footprint\s+"', texto_pcb)[1:]:
+        ref = re.search(r'\(property\s+"Reference"\s+"((?:[^"\\]|\\.)*)"', trozo)
+        # KiCad escribe (attr …) en su propia línea; anclarlo evita leer uno que esté dentro de un texto.
+        attr = re.search(r"^\s*\(attr\s+([^)]*)\)", trozo, re.MULTILINE)
+        if ref:
+            nuevos = set(attr.group(1).split() if attr else [])
+            previos = salida.get(ref.group(1), nuevos)
+            salida[ref.group(1)] = (previos & nuevos) | ({"dnp"} & (previos | nuevos))
+    return salida
+
+
+def _lista(refs, vacias: int = 0) -> str:
+    return ", ".join(r or f"{vacias} sin designador" for r in sorted(refs))
+
+
+def avisos_paquete(bom: list[dict], posiciones: list[dict], huellas: dict[str, set[str]],
+                   campo_fabricante: str, campo_mpn: str) -> list[str]:
+    """Lo que no cuadra entre la BOM y las posiciones, y los componentes sin fabricante o MPN.
+
+    Una diferencia que el diseñador marcó en KiCad no es un aviso: una huella excluida de las posiciones
+    (punto de prueba, logo) o de la BOM (puente de soldadura), o un símbolo sin huella porque está excluido
+    de la placa (un tornillo que se compra). Las piezas DNP no se montan: en la BOM van
+    marcadas y en las posiciones no van.
+    """
+    montadas = {f["Refs"] for f in bom if not f["DNP"]}
+    dnp = {f["Refs"] for f in bom if f["DNP"]}
+    puestas = {f["Ref"] for f in posiciones}
+    avisos = []
+    # Si viene con valor está excluido; el texto cambia con el idioma de KiCad. Una huella DNP con el símbolo
+    # montado sí se avisa, aunque esté excluida de las posiciones.
+    sin_huella = {f["Refs"] for f in bom if f["Exclude from board"]}
+    sin_posicion = {r for r in montadas - puestas - sin_huella
+                    if "dnp" in huellas.get(r, set()) or "exclude_from_pos_files" not in huellas.get(r, set())}
+    if sin_posicion:
+        avisos.append(f"en la BOM pero sin posición: {_lista(sin_posicion)}")
+    if dnp & puestas:
+        avisos.append(f"DNP en el esquemático pero con posición (el PCB no las marca DNP): {_lista(dnp & puestas)}")
+    sin_bom = {r for r in puestas - montadas - dnp if "exclude_from_bom" not in huellas.get(r, set())}
+    if sin_bom:
+        avisos.append(f"con posición pero fuera de la BOM: {_lista(sin_bom, sum(not f['Ref'] for f in posiciones))}")
+    for columna, campo in (("Manufacturer", campo_fabricante), ("MPN", campo_mpn)):
+        faltan = {f["Refs"] for f in bom if not f["DNP"] and not f[columna].strip()}
+        if faltan:
+            avisos.append(f"{len(faltan)} de {len(montadas)} componentes de la BOM sin el campo \"{campo}\": {_lista(faltan)}")
+    return avisos
+
+
+def _leer_csv(ruta: str) -> list[dict]:
+    with open(ruta, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f))
+
+
+def escribir_sumas(carpeta: str) -> None:
+    """sha256sums.txt con todos los archivos de la carpeta; se comprueba con `sha256sum -c sha256sums.txt`."""
+    rutas = sorted(os.path.relpath(os.path.join(base, a), carpeta) for base, _, archivos_ in os.walk(carpeta) for a in archivos_)
+    lineas = []
+    for ruta in rutas:
+        with open(os.path.join(carpeta, ruta), "rb") as f:
+            lineas.append(f"{hashlib.sha256(f.read()).hexdigest()}  {ruta}\n")
+    with open(os.path.join(carpeta, "sha256sums.txt"), "w", encoding="utf-8") as f:
+        f.writelines(lineas)
+
+
 # --------------------------------------------------------------------------- kicad-cli
 
 def kicad_cli() -> str:
@@ -447,22 +528,56 @@ def cmd_pista(corriente: float, delta_t: float, cobre: str, interna: bool, clase
     return 0
 
 
-def cmd_fabricar(proyecto: str, aceptar_avisos: bool, rehacer: bool) -> int:
+def cmd_fabricar(proyecto: str, aceptar_avisos: bool, rehacer: bool,
+                 campo_mpn: str, campo_fabricante: str, campo_lcsc: str, otro: str | None) -> int:
+    if any(not c.strip() or set(c) & set(",*${}") for c in (campo_mpn, campo_fabricante, campo_lcsc)):
+        raise Detener("el nombre del campo del MPN, del fabricante o de LCSC no puede estar vacío ni llevar comas, *, $ o llaves")
+    # kicad-cli descarta en silencio una columna repetida (comprobado en 10.0.8).
+    pedidos = [c.strip().casefold() for c in CAMPOS_BOM + [campo_fabricante, campo_mpn]]
+    if len(set(pedidos)) < len(pedidos):
+        raise Detener("el MPN y el fabricante van en dos campos propios y distintos del esquemático, no en "
+                      f"{', '.join(CAMPOS_BOM)} ni los dos en el mismo")
+    if campo_lcsc.strip().casefold() in pedidos[:len(CAMPOS_BOM)]:
+        raise Detener(f"el número de LCSC va en un campo propio, no en {', '.join(CAMPOS_BOM)}")
+    if otro is not None:
+        otro = " ".join(otro.split())
+        if not otro:
+            raise Detener("--otro-fabricante necesita el nombre del fabricante")
+        # "JLC PCB", "jlcpcb.com" o "PCB Way" también son ellos: por aquí se saltarían sus mínimos.
+        junto = re.sub(r"[^a-z0-9]", "", otro.casefold())
+        if "jlc" in junto or "pcbway" in junto:
+            raise Detener(f"{otro} sí tiene reglas en el arnés: usa /hardware:reglas y no --otro-fabricante")
     rutas = archivos(proyecto)
     commit = commit_limpio(proyecto)
-    if not os.path.exists(rutas["dru"]):
-        raise Detener("el proyecto no tiene .kicad_dru: primero /hardware:reglas para cargar las reglas del fabricante")
-    with open(rutas["dru"], encoding="utf-8") as f:
-        dru = f.read()
-    comprobar_sintaxis(dru)
-    fabricante = fabricante_del_dru(dru)
-    if fabricante not in fabricantes.FABRICANTES:
-        raise Detener("el .kicad_dru no tiene el bloque del arnés: primero /hardware:reglas")
-    placa, capas, ext, inn = _datos_placa(rutas, None, cobre_del_dru(dru))
-    bloque, minimas, recomendadas, faltan = bloque_fabricante(fabricante, capas, ext, inn)
-    if bloque not in dru:
-        raise Detener("el bloque del arnés en el .kicad_dru no corresponde a esta placa (cambiaron capas o cobre, "
-                      "o se editó a mano): regenéralo con /hardware:reglas")
+    dru = ""
+    if os.path.exists(rutas["dru"]):
+        with open(rutas["dru"], encoding="utf-8") as f:
+            dru = f.read()
+        comprobar_sintaxis(dru)
+    elif otro is None:
+        raise Detener("el proyecto no tiene .kicad_dru: primero /hardware:reglas para cargar las reglas del fabricante "
+                      "(o --otro-fabricante si no es JLCPCB ni PCBWay)")
+    if otro is None:
+        fabricante = fabricante_del_dru(dru)
+        if fabricante not in fabricantes.FABRICANTES:
+            raise Detener("el .kicad_dru no tiene el bloque del arnés: primero /hardware:reglas "
+                          "(o --otro-fabricante si no es JLCPCB ni PCBWay)")
+        placa, capas, ext, inn = _datos_placa(rutas, None, cobre_del_dru(dru))
+        bloque, minimas, recomendadas, faltan = bloque_fabricante(fabricante, capas, ext, inn)
+        if bloque not in dru:
+            raise Detener("el bloque del arnés en el .kicad_dru no corresponde a esta placa (cambiaron capas o cobre, "
+                          "o se editó a mano): regenéralo con /hardware:reglas")
+        fab = fabricantes.FABRICANTES[fabricante]
+        nombre_fab, detalle_fab = fab.nombre, f" ({fab.url}, capacidades consultadas el {fabricantes.CONSULTA})"
+        avisos_placa = fabricantes.avisos_espesor(fabricante, capas, placa["espesor_mm"])
+    else:
+        fabricante, nombre_fab, detalle_fab = None, otro, ""
+        placa = leer_placa(rutas["pcb"])
+        capas, ext = len(placa["capas"]), cobre_de_placa(placa)[0]
+        minimas, recomendadas, faltan = [], [], []
+        previo = fabricantes.FABRICANTES.get(fabricante_del_dru(dru) or "")
+        avisos_placa = [f"mínimos de {otro} sin comprobar: el arnés no tiene sus capacidades y el DRC usó solo las "
+                        "reglas del proyecto" + (f" (el .kicad_dru conserva un bloque de {previo.nombre}, sin comprobar)" if previo else "")]
 
     final = os.path.join(proyecto, "fabricacion", commit)
     if os.path.exists(final) and not rehacer:
@@ -478,24 +593,42 @@ def cmd_fabricar(proyecto: str, aceptar_avisos: bool, rehacer: bool) -> int:
     v_drc = drc(rutas["pcb"], os.path.join(informes, "drc.json"))
     v_min = drc_solo(rutas, minimas, os.path.join(informes, "drc-minimos.json"))
     v_rec = drc_solo(rutas, recomendadas, os.path.join(informes, "drc-recomendado.json"))
-    fab = fabricantes.FABRICANTES[fabricante]
-    avisos_placa = fabricantes.avisos_espesor(fabricante, capas, placa["espesor_mm"])
+    sin_correr = "no se corrió" if otro else ""
+    con_reglas = "" if otro else f", con las reglas de {nombre_fab}"
+    res_min = sin_correr or resumen(v_min)
     lista_avisos = avisos_placa + [f"sin dato en la fuente: {f}" for f in faltan]
-    res_rec = resumen([dict(v, severity="warning") for v in v_rec])
+    res_rec = sin_correr or resumen([dict(v, severity="warning") for v in v_rec])
     # Toda violación de un mínimo del fabricante es error, sea cual sea la severidad que le dé el proyecto.
     errores = unicas([v for v in v_erc + v_drc if v.get("severity") == "error"] + v_min)
     avisos = unicas([v for v in v_erc + v_drc if v.get("severity") != "error"])
     print(f"ERC: {resumen(v_erc)}")
-    print(f"DRC (proyecto, con las reglas de {fab.nombre}): {resumen(v_drc)}")
-    print(f"DRC (solo mínimos del fabricante, sin reglas propias): {resumen(v_min)}")
+    print(f"DRC (proyecto{con_reglas}): {resumen(v_drc)}")
+    print(f"DRC (solo mínimos del fabricante, sin reglas propias): {res_min}")
     print(f"DRC (valores recomendados): {res_rec}")
     for a in lista_avisos:
         print(f"⚠ {a}")
     if errores:
         raise Detener(f"{len(errores)} errores de ERC/DRC: no se generan salidas. Detalle en {os.path.relpath(informes, proyecto)}")
-    hay_avisos = bool(avisos or v_rec or avisos_placa)
-    if hay_avisos and not aceptar_avisos:
-        raise Detener(f"hay {len(avisos) + len(v_rec) + len(avisos_placa)} avisos. Revísalos; para fabricar igual, "
+
+    ruta_pos, ruta_bom = os.path.join(destino, "posiciones.csv"), os.path.join(destino, "bom.csv")
+    correr(["pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both", "--exclude-dnp",
+            "-o", ruta_pos, rutas["pcb"]])
+    campos, etiquetas = CAMPOS_BOM + [campo_fabricante, campo_mpn], "Refs,Value,Footprint,Qty,DNP,Exclude from board,Manufacturer,MPN"
+    # El número de LCSC solo le sirve a JLCPCB. Si ya es el campo del MPN o del fabricante, no se pide dos veces.
+    lcsc_es = {campo_mpn.strip().casefold(): "MPN", campo_fabricante.strip().casefold(): "Manufacturer"}.get(campo_lcsc.strip().casefold())
+    if fabricante == "jlcpcb" and not lcsc_es:
+        campos, etiquetas = campos + [campo_lcsc], etiquetas + ",LCSC"
+    correr(["sch", "export", "bom", "--fields", ",".join(campos), "--labels", etiquetas, "-o", ruta_bom, rutas["sch"]])
+    with open(rutas["pcb"], encoding="utf-8") as f:
+        huellas = atributos_huellas(f.read())
+    bom, posiciones = _leer_csv(ruta_bom), _leer_csv(ruta_pos)
+    av_paquete = avisos_paquete(bom, posiciones, huellas, campo_fabricante, campo_mpn)
+    for a in av_paquete:
+        print(f"⚠ {a}")
+
+    n_avisos = len(avisos) + len(v_rec) + len(avisos_placa) + len(av_paquete)
+    if n_avisos and not aceptar_avisos:
+        raise Detener(f"hay {n_avisos} avisos. Revísalos; para fabricar igual, "
                       "el responsable debe aceptarlos (--aceptar-avisos)")
 
     gerber = os.path.join(destino, "gerber")
@@ -503,9 +636,6 @@ def cmd_fabricar(proyecto: str, aceptar_avisos: bool, rehacer: bool) -> int:
     correr(["pcb", "export", "gerbers", "--check-zones", "-o", gerber + os.sep,
             "-l", ",".join(placa["capas"] + CAPAS_GERBER), rutas["pcb"]])
     correr(["pcb", "export", "drill", "-o", gerber + os.sep, rutas["pcb"]])
-    correr(["pcb", "export", "pos", "--format", "csv", "--units", "mm", "--side", "both",
-            "-o", os.path.join(destino, "posiciones.csv"), rutas["pcb"]])
-    correr(["sch", "export", "bom", "-o", os.path.join(destino, "bom.csv"), rutas["sch"]])
 
     salidas = sorted(os.listdir(gerber))
     drills = [s for s in salidas if s.lower().endswith(".drl")]
@@ -517,31 +647,48 @@ def cmd_fabricar(proyecto: str, aceptar_avisos: bool, rehacer: bool) -> int:
         for s in salidas:
             z.write(os.path.join(gerber, s), s)
 
+    de_ensamblaje, notas = [], []
+    if fabricante in ensamblaje.FORMATOS:
+        os.makedirs(os.path.join(destino, "ensamblaje"))
+        if lcsc_es:
+            bom = [dict(f, LCSC=f[lcsc_es]) for f in bom]
+        de_ensamblaje = ensamblaje.escribir(os.path.join(destino, "ensamblaje"), fabricante, bom, posiciones, huellas)
+        notas = ensamblaje.notas(fabricante, bom, posiciones, huellas)
+
+    cobre_ext = f"{ext} oz" if ext else "no reconocido"
     version = correr(["version"]).stdout.strip()
     with open(os.path.join(destino, "resumen.md"), "w", encoding="utf-8") as f:
         f.write(f"# Fabricación de {rutas['nombre']}\n\n"
                 f"- Commit: `{commit}`\n- KiCad: {version}\n"
-                f"- Fabricante: {fab.nombre} ({fab.url}, "
-                f"capacidades consultadas el {fabricantes.CONSULTA})\n"
-                f"- Placa: {capas} capas, cobre exterior {ext} oz, espesor {placa['espesor_mm']} mm\n"
+                f"- Fabricante: {nombre_fab}{detalle_fab}\n"
+                f"- Placa: {capas} capas, cobre exterior {cobre_ext}, espesor {placa['espesor_mm']} mm\n"
                 f"- ERC: {resumen(v_erc)}\n- DRC (proyecto): {resumen(v_drc)}\n"
-                f"- DRC (solo mínimos del fabricante): {resumen(v_min)}\n"
+                f"- DRC (solo mínimos del fabricante): {res_min}\n"
                 f"- DRC (recomendados): {res_rec}\n"
-                f"- Avisos aceptados por el responsable: {'sí' if aceptar_avisos and hay_avisos else 'no hubo'}\n")
-        for a in lista_avisos:
+                f"- Avisos aceptados por el responsable: {'sí' if n_avisos else 'no hubo'}\n")
+        for a in lista_avisos + av_paquete:
             f.write(f"- ⚠ {a}\n")
-        if aceptar_avisos and hay_avisos:
+        if n_avisos:
             f.write("\n## Avisos aceptados por el responsable\n"
                     f"- ERC y DRC del proyecto: {resumen(avisos)}\n- Valores recomendados: {res_rec}\n"
-                    + "".join(f"- {a}\n" for a in avisos_placa)
+                    + "".join(f"- {a}\n" for a in avisos_placa + av_paquete)
                     + "- Detalle de cada uno: informes/\n")
+        if notas:
+            f.write("\n## Notas de ensamblaje\n" + "".join(f"- {n}\n" for n in notas))
         f.write("\n## Archivos\n" + "".join(f"- gerber/{s}\n" for s in salidas)
-                + f"- {os.path.basename(zip_ruta)}\n- posiciones.csv\n- bom.csv\n- informes/\n")
+                + f"- {os.path.basename(zip_ruta)}\n"
+                + "".join(f"- ensamblaje/{n} (formato de {nombre_fab})\n" for n in de_ensamblaje)
+                + "- posiciones.csv y bom.csv (genéricos, para cualquier fabricante)\n- informes/\n"
+                "- sha256sums.txt (se comprueba con `sha256sum -c sha256sums.txt`)\n")
+    escribir_sumas(destino)
     if os.path.exists(final):
         shutil.rmtree(final)
     os.rename(destino, final)
     print(f"✓ Salidas en {os.path.relpath(final, proyecto)}: {len(gerbers)} Gerber, {len(drills)} taladro, "
-          f"{os.path.basename(zip_ruta)}, posiciones.csv, bom.csv y resumen.md")
+          f"{os.path.basename(zip_ruta)}, posiciones.csv, bom.csv, "
+          f"{''.join(f'ensamblaje/{n}, ' for n in de_ensamblaje)}resumen.md y sha256sums.txt")
+    for n in notas:
+        print(f"  Nota: {n}")
     print("  Antes de pedir la placa, revisa el .zip en un visor de Gerber (por ejemplo, el de KiCad).")
     return 0
 
@@ -564,6 +711,11 @@ def main(argv: list[str] | None = None) -> int:
     f = sub.add_parser("fabricar")
     f.add_argument("--aceptar-avisos", action="store_true")
     f.add_argument("--rehacer", action="store_true")
+    f.add_argument("--otro-fabricante", metavar="NOMBRE", help="fabricante sin reglas en el arnés: salidas genéricas")
+    f.add_argument("--campo-lcsc", default="LCSC", help="campo con el número de LCSC, para JLCPCB (por defecto LCSC)")
+    f.add_argument("--campo-mpn", default="MPN", help="campo del esquemático con el MPN (por defecto MPN)")
+    f.add_argument("--campo-fabricante", default="Manufacturer",
+                   help="campo del esquemático con el fabricante del componente (por defecto Manufacturer)")
     a = p.parse_args(argv)
     proyecto = os.path.abspath(a.proyecto)
     try:
@@ -573,7 +725,8 @@ def main(argv: list[str] | None = None) -> int:
             return cmd_reglas(proyecto, a.fabricante, a.escribir, a.cobre)
         if a.comando == "pista":
             return cmd_pista(a.corriente, a.delta_t, a.cobre, a.interna, a.clase)
-        return cmd_fabricar(proyecto, a.aceptar_avisos, a.rehacer)
+        return cmd_fabricar(proyecto, a.aceptar_avisos, a.rehacer, a.campo_mpn, a.campo_fabricante,
+                            a.campo_lcsc, a.otro_fabricante)
     except (Detener, fabricantes.SinDato, ValueError, OSError) as e:
         sys.stdout.flush()  # que el detalle ya impreso salga antes que el error
         print(f"✗ {e}", file=sys.stderr)
