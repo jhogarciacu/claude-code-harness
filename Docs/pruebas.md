@@ -40,6 +40,8 @@
 | R-12 | `herramientas/test_validar.py`, `herramientas/validar.py`; `herramientas/test_pruebas_sh.py` (`pruebas.sh` en un repo falso: verde sale con 0, una carpeta rota no detiene las demás y se listan, sin pruebas sale con 1; desde S1-03, lint o formato en rojo, o sin `uvx`, sale con 1) | Unitarias, estructura | Pasa |
 | R-13 | Capa `software` (A-06): `plugins/software/hooks/test_proteger_software.py` (`PruebasEvaluar`, `PruebasSQL`, `PruebasSQLDetalle`, `PruebasArchivosSQL`, `PruebasArchivosSQLDetalle`, `PruebasSoloTexto`, `PruebasSimulacro`, `PruebasHeredocs`, `PruebasAnidados`, `PruebasMain`, y las regresiones `PruebasHallazgos` y `PruebasRevisor`), con mutación (36 mutaciones, 35 atrapadas; la que sobrevive es el límite de profundidad, equivalente); `claude -p` con `terraform apply`. Capas `ia` y `sistema`: sin pruebas todavía | Unitarias y `claude -p` | Parcial: pasa la capa `software` (53 pruebas); faltan `ia` (A-07), `sistema` (A-08) y confirmar las reglas en un proyecto real |
 | R-14 | `claude -p` desde el scratchpad con la `version` del núcleo cambiada solo en el worktree de desarrollo: debe anunciar la de `main` (S1-01) | `claude -p` | Parcial: falta el segundo equipo |
+| R-15 | `test_esqueleto.py` (`test_r15_*`), `test_arnes.py` (`test_r15_proyecto_sin_investigacion`), con mutación; `claude -p` de `/arnes:iniciar` con datos sin definir (S1-13) | Unitarias, sesión real | Pasa. Que las tareas y decisiones citen su fuente depende del modelo (ver R-03 abajo) |
+| R-16 | `plugins/arnes/skills/capas/test_trazar.py`, con mutación; corrida en este repo (S1-14) | Unitarias | Pasa |
 
 ## No verificable automáticamente
 | Requisito | Por qué | Cómo se verifica | Quién |

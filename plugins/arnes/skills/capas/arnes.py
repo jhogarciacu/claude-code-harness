@@ -21,6 +21,8 @@ Subcomandos (todos aceptan --proyecto DIR; por defecto, la carpeta actual):
   tarea ID [--estado TEXTO]  Muestra la fila de la tarea en Docs/plan.md (o en Docs/tareas.md) y su
                              sección de Docs/tareas.md si tiene. Con --estado cambia solo su celda
                              Estado en el plan (ver plan.py). Lo usan /arnes:tarea y /arnes:cerrar.
+  trazar                     Informa los IDs citados que no existen y los requisitos sin prueba
+                             (ver trazar.py). No cambia nada; termina con 0 aunque encuentre algo.
 
 Las capas se pueden separar con espacios o con comas.
 
@@ -32,7 +34,8 @@ porque Claude Code no lo carga si sus dependencias no están activas.
 
 Por seguridad se niega a trabajar en la carpeta personal, en `/` y en el repo del
 propio arnés: allí `.claude/settings.json` o `CLAUDE.md` afectarían a todos los proyectos.
-`tarea` es la excepción: solo toca `Docs/plan.md` y sirve también en el repo del arnés.
+`tarea` y `trazar` son la excepción: una solo toca `Docs/plan.md` y la otra solo lee, así que sirven
+también en el repo del arnés.
 
 Solo usa la biblioteca estándar.
 """
@@ -51,6 +54,7 @@ from datetime import date
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import esqueleto  # noqa: E402
 import plan  # noqa: E402
+import trazar  # noqa: E402
 
 MARKETPLACE = "claude-code-harness"
 NUCLEO = "arnes"  # el plugin del núcleo; no es una capa
@@ -464,6 +468,19 @@ def _orden_tarea(proyecto: str, tarea: str, estado: str | None) -> None:
         print(f"\nSin sección propia en {plan.TAREAS}.")
 
 
+def _orden_trazar(proyecto: str) -> None:
+    informe = trazar.trazar(proyecto)
+    for cita, lugares in sorted(informe.rotos.items()):
+        otros = f" y {len(lugares) - 3} más" if len(lugares) > 3 else ""
+        print(f"ID sin definir: {cita} (citado en {', '.join(lugares[:3])}{otros})")
+    if informe.sin_prueba:
+        print("Requisitos sin prueba en Docs/pruebas.md: " + ", ".join(informe.sin_prueba))
+    if not informe.requisitos:
+        print("Docs/requisitos.md no tiene requisitos con ID.")
+    elif not informe.rotos and not informe.sin_prueba:
+        print(f"✓ Trazabilidad completa: {informe.requisitos} requisitos con prueba y ningún ID roto.")
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(prog="arnes.py", description="Capas del arnés en un proyecto.")
     parser.add_argument("--proyecto", default=os.getcwd(), help="carpeta del proyecto (por defecto, la actual)")
@@ -482,12 +499,16 @@ def main(argv: list[str] | None = None) -> int:
     p_tarea = sub.add_parser("tarea")
     p_tarea.add_argument("id", help="ID de la tarea, por ejemplo T-03")
     p_tarea.add_argument("--estado", help="nuevo texto de su celda Estado en Docs/plan.md")
+    sub.add_parser("trazar")
     args = parser.parse_args(argv)
     proyecto = os.path.abspath(args.proyecto)
 
     try:
         if args.orden == "tarea":
             _orden_tarea(proyecto, args.id, args.estado)
+            return 0
+        if args.orden == "trazar":
+            _orden_trazar(proyecto)
             return 0
         raiz = raiz_marketplace()
         if raiz is None:

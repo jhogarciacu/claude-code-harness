@@ -57,7 +57,7 @@ def _barras(linea: str) -> list[int]:
     return posiciones
 
 
-def _en_codigo(lineas: list[str]) -> list[bool]:
+def en_codigo(lineas: list[str]) -> list[bool]:
     """Para cada línea, si está dentro de un bloque de código cercado (``` o ~~~), cercos incluidos."""
     marcas, cerco = [], None
     for linea in lineas:
@@ -87,7 +87,7 @@ def celdas(linea: str) -> list[str] | None:
     return [texto[a + 1 : b].strip() for a, b in zip(barras, barras[1:])]
 
 
-def _limpiar_id(celda: str) -> str:
+def limpiar_id(celda: str) -> str:
     """El ID de la primera celda, sin negritas ni enlaces (`**A-01**`, `[A-01](…)`)."""
     texto = celda.strip().strip("*_").strip()
     enlace = re.fullmatch(r"\[([^\]]*)\]\([^)]*\)", texto)
@@ -99,10 +99,10 @@ def _leer(ruta: str) -> list[str]:
         return f.read().splitlines(keepends=True)
 
 
-def filas(lineas: list[str], archivo: str) -> list[Fila]:
-    """Filas de todas las tablas cuya primera columna es `ID`."""
+def filas(lineas: list[str], archivo: str, claves: tuple[str, ...] = ("ID",)) -> list[Fila]:
+    """Filas de todas las tablas cuya primera columna se llama como una de `claves`."""
     encontradas, titulos, i = [], [], 0
-    codigo = _en_codigo(lineas)
+    codigo = en_codigo(lineas)
     while i < len(lineas):
         if codigo[i]:
             i += 1
@@ -114,7 +114,7 @@ def filas(lineas: list[str], archivo: str) -> list[Fila]:
         encabezado = celdas(lineas[i])
         if (
             encabezado
-            and encabezado[0] == "ID"
+            and encabezado[0] in claves
             and i + 1 < len(lineas)
             and _SEPARADOR.match(lineas[i + 1].rstrip("\r\n"))
         ):
@@ -136,7 +136,7 @@ def _buscar(proyecto: str, archivo: str, tarea: str) -> list[Fila]:
     ruta = os.path.join(proyecto, archivo)
     if not os.path.isfile(ruta):
         return []
-    return [f for f in filas(_leer(ruta), archivo) if f.celdas and _limpiar_id(f.celdas[0]) == tarea]
+    return [f for f in filas(_leer(ruta), archivo) if f.celdas and limpiar_id(f.celdas[0]) == tarea]
 
 
 def buscar(proyecto: str, tarea: str) -> Fila:
@@ -159,7 +159,7 @@ def seccion(proyecto: str, tarea: str) -> str | None:
     if not os.path.isfile(ruta):
         return None
     lineas = _leer(ruta)
-    codigo = _en_codigo(lineas)
+    codigo = en_codigo(lineas)
     patron = re.compile(rf"^(#{{1,6}})\s+\**{re.escape(tarea)}\**(?=[\s:.,]|$)")
     for i, linea in enumerate(lineas):
         inicio = patron.match(linea)

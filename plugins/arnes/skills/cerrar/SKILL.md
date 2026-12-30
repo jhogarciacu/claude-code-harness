@@ -35,6 +35,7 @@ Lanza el agente `revisor`. Muestra sus hallazgos por gravedad. Los que sean erro
 - **Verificación:** escribe en la sección de la tarea en `Docs/tareas.md`, si el proyecto la usa, o en la celda `Verificación` del plan, si la tabla la tiene, **qué se verificó, cómo y qué no se pudo verificar** (por ejemplo, sin hardware o sin una sesión interactiva). Nunca digas que algo funciona sin haberlo ejecutado.
 - **Requisitos y pruebas:** si la tarea cambió el estado de un requisito, actualízalo en `Docs/requisitos.md` y en la tabla requisito → prueba de `Docs/pruebas.md`.
 - **Decisiones nuevas** en `Docs/decisiones.md`, con fecha y motivo.
+- **Trazabilidad:** ejecuta `ARNES trazar`. Corrige lo que rompió esta tarea (un ID mal escrito, un requisito suyo que quedó sin prueba) y menciona el resto en el informe, sin arreglarlo aquí. No inventes una prueba ni una fila para que quede limpio.
 - **Estado:** si la fila está en `Docs/plan.md`, ejecuta `ARNES tarea <ID> --estado "Hecha, falta el commit"`.
 
 ## 7. Informe y commit
