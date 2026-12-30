@@ -9,7 +9,7 @@
 ## Fases
 | Fase | Objetivo | Hito (cómo se sabe que terminó) | Requisitos | Estado |
 |---|---|---|---|---|
-| F-1 | Núcleo y capas de bajo nivel: capas por proyecto, protección del hardware, `firmware` y `hardware` completas | A-01 a A-05 y A-10 fusionadas en `main` | R-01 a R-04, R-08 a R-12 | Terminada (PR #4). A-16 es un saneamiento posterior, fuera del hito |
+| F-1 | Núcleo y capas de bajo nivel: capas por proyecto, protección del hardware, `firmware` y `hardware` completas | A-01 a A-05 y A-10 fusionadas en `main` | R-01 a R-04, R-08 a R-12 | Terminada (PR #4). A-16 (saneamiento) y A-17 (estándar de PCB) son posteriores, fuera del hito |
 | F-2 | Esqueleto de proyecto: todo proyecto (y el propio arnés) arranca con contexto, requisitos, plan y pruebas | A-11 y A-13 fusionadas; el arnés usa su propio esqueleto | R-05 a R-07 | En curso |
 | F-3 | Piloto y capas restantes: `software`, `ia` y `sistema` salen de un proyecto real | Piloto (A-12) cerrado y A-06 a A-08 terminadas | R-13, E-01 | En curso: A-06 adelantada (2026-12-04) |
 | F-4 | Robustez: lo que salga de las propuestas aprobadas (modo automático, lint, instalación estable, evals) | Se define al aprobar las propuestas | R-02, R-09, R-14 | Sin tareas todavía |
@@ -31,7 +31,8 @@
 | A-13 | [Documentación del arnés con su propio esqueleto](tareas.md#a-13) | F-2 | R-05, R-06 | Terminada (PR #5) |
 | A-14 | [Ecosistema: núcleo con cuatro pilares, investigación, trazabilidad y mapa de capas](tareas.md#a-14) | F-2 | R-03, R-05, R-06, R-13 | Diseño escrito, falta aprobarlo. Se construye en S-1 |
 | S-1 | [Sprint "núcleo listo para el piloto": A-14 y las propuestas que no dependen del piloto, en 17 ítems ordenados](tareas.md#s-1) | F-2, F-4 | Ver el sprint | Propuesto, falta aprobarlo |
-| A-16 | [Saneamiento: `main` en verde y el plan al día](tareas.md#a-16) | F-1 | R-08, R-12 | Hecha, falta el commit |
+| A-16 | [Saneamiento: `main` en verde y el plan al día](tareas.md#a-16) | F-1 | R-08, R-12 | Terminada (PR #6) |
+| A-17 | [Estándar de diseño y fabricación de PCB en la capa `hardware`](tareas.md#a-17): A-17a paquete de fabricación, A-17b criterio de revisión | F-1 | R-03, R-08 | A-17a y A-17b hechas, sin fusionar |
 
 - El ID A-09 quedó sin usar: lo absorbió A-11.
 - **Orden actualizado (decisión del responsable):** A-04 va primero. Crea `/arnes:capas` y el esqueleto de las cinco capas, y después A-03, A-05, A-06, A-07 y A-08 completan el contenido de cada capa sin cambiar cómo se activan.
@@ -52,6 +53,7 @@
 
 - **Ecosistema del arnés (pedida por el responsable, 2026-12-02):** núcleo con cuatro pilares (gobierno, gestión, calidad y protección), investigación y trazabilidad en el esqueleto, `software` ampliado con bases de datos y despliegue, capa nueva `automatizacion` y `sistema` solo como contrato. Diseño completo en [A-14](tareas.md#a-14).
 - ~~**Estrategia de pruebas estandarizada (pedida por el responsable, 2026-11-26):** un agente `probador` que diseña y escribe las pruebas de cada tarea; una plantilla `Docs/pruebas.md` con los niveles, los comandos, las convenciones de pruebas robustas y la matriz requisito → prueba; y una sección de pruebas por capa. Propuesta detallada en la conversación; pendiente de aprobar como A-09.~~ Absorbida por A-11 (2026-11-27).
+- **R-03 no describe `/hardware:revisar` (revisor de A-17b, 2026-12-30):** habla de citar fuentes, no de revisar una placa. Opción: un requisito nuevo, "La capa hardware revisa una placa por riesgo, con evidencia por punto y un dictamen que no la aprueba". El ID se asigna al aprobarlo.
 - **Modo automático y grabación:** en modo automático, la confirmación del hook al grabar firmware se resuelve sola. Opción: que el hook detecte el modo (`permission_mode` en la entrada del hook) y, en modo automático, bloquee la grabación en vez de pedir confirmación. Lo decide el responsable.
 - **Hook de firmware frente a entradas raras (encontrado en A-05):** `proteger_generados.py` sale con traceback si `tool_name` no es texto (`herramienta not in HERRAMIENTAS` con una lista) o si la ruta trae un byte nulo. No deja pasar nada (Claude Code toma la salida 1 como error no bloqueante), pero no cumple su docstring. Arreglo de 2 líneas más pruebas, como en `proteger_kicad.py`.
 - **Archivos generados por Bash:** el hook de la capa firmware no ve un `sed -i sdkconfig` ni un `echo > x.pb.c`. Se podría extender el hook de hardware del núcleo para pedir confirmación en esos casos.
