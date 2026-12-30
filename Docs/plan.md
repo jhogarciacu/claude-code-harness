@@ -58,8 +58,8 @@
 - ~~**Hook de firmware frente a entradas raras (encontrado en A-05):** `proteger_generados.py` sale con traceback si `tool_name` no es texto (`herramienta not in HERRAMIENTAS` con una lista) o si la ruta trae un byte nulo. No deja pasar nada (Claude Code toma la salida 1 como error no bloqueante), pero no cumple su docstring. Arreglo de 2 líneas más pruebas, como en `proteger_kicad.py`.~~ Hecha en S1-06.
 - ~~**Archivos generados por Bash:** el hook de la capa firmware no ve un `sed -i sdkconfig` ni un `echo > x.pb.c`. Se podría extender el hook de hardware del núcleo para pedir confirmación en esos casos.~~ Hecha en S1-07, en el hook de la capa `firmware`.
 - ~~Hook global: bloquear `git push` a la rama principal y el commit de `.env` o llaves.~~ Hecha en S1-08.
-- Simplificador: revertir solo sus propias ediciones (nunca `git checkout`/`restore`/`stash`) y no tocar drivers, interrupciones ni secciones críticas sin OK.
-- Revisor: detectar la rama principal con `git symbolic-ref refs/remotes/origin/HEAD`.
+- ~~Simplificador: revertir solo sus propias ediciones (nunca `git checkout`/`restore`/`stash`) y no tocar drivers, interrupciones ni secciones críticas sin OK.~~ Hecha en S1-11.
+- ~~Revisor: detectar la rama principal con `git symbolic-ref refs/remotes/origin/HEAD`.~~ Hecha en S1-12.
 - ~~Volver a pasar el verificador si el simplificador aplicó cambios.~~ Hecha en S1-02 (`/arnes:cerrar`).
 - ~~Comandos `/tarea <ID>`, `/cerrar-tarea`~~ hechos en S1-02 como `/arnes:tarea` y `/arnes:cerrar`. Queda `/sincronizar` (ver Riesgos, "Listas copiadas").
 - ~~**Validar los `SKILL.md` (encontrado en A-10):** `herramientas/validar.py` no revisa su frontmatter (que tengan `name` y `description`, y que `name` coincida con la carpeta). Se podría agregar, o correr `claude plugin validate` en `pruebas.sh`.~~ Hecha en S1-04.

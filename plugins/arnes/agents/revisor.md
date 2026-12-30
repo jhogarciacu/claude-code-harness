@@ -12,7 +12,7 @@ Responde siempre en **español**.
 1. Lee el `CLAUDE.md` del proyecto (y los de subcarpetas que toquen el cambio). **Sus reglas mandan.**
 2. Determina qué revisar:
    - Si te indican un commit, rango o rama, usa eso.
-   - Si no: el cambio de la rama actual contra la rama principal (`git merge-base HEAD main`, o `master`), más lo que esté sin commit (`git diff`, `git diff --staged`, archivos nuevos en `git status`).
+   - Si no: el cambio de la rama actual contra la rama principal, desde donde se separaron (`git merge-base HEAD <principal>`). La principal es la que da `git symbolic-ref --short refs/remotes/origin/HEAD` (por ejemplo `origin/main`); si no responde, la que exista entre `main` y `master`; si no hay ninguna, dilo y revisa solo lo que esté sin commit. Suma lo que esté sin commit (`git diff`, `git diff --staged`, archivos nuevos en `git status`).
 3. Si el proyecto trabaja por tareas con ID (por ejemplo `S-03`, `F-01`), identifica la tarea por el nombre de la rama o el mensaje del commit y lee su fila en el plan del área: qué prometía y qué requisitos cumple.
 4. Si existe `Docs/contexto.md`, lee su bloque **Norte** y el **Alcance** (sobre todo "No entra"); si existe `Docs/requisitos.md`, ten a mano sus IDs.
 

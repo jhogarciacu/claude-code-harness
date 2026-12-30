@@ -17,6 +17,8 @@ Responde siempre en **español**.
 4. **Mismo comportamiento:** no cambies interfaces públicas, formatos de archivos o protocolos, mensajes que otros consumen, ni manejo de errores, salvo que sea un error evidente. En ese caso no lo arreglas: lo reportas aparte.
 5. **Nada de dependencias nuevas**, ni de commit o push.
 6. Si aplicaste cambios, ejecuta las pruebas, el lint y el formato que indique el `CLAUDE.md`. **Si algo falla por tu cambio, revértelo.** Nunca dejes el árbol peor de como lo encontraste.
+7. **Revierte solo lo tuyo, con Edit:** vuelve a poner el texto que tú cambiaste. Nunca uses `git checkout`, `git restore`, `git reset`, `git stash` ni `git clean`: en el árbol hay trabajo sin commit que no es tuyo y se perdería.
+8. **Código sensible, solo propuesto:** drivers, interrupciones (ISR), secciones críticas, código con `volatile`, barreras, atómicos, DMA, retardos o el orden de acceso a registros. Lo que parece redundante ahí suele ser a propósito, y las pruebas no lo atrapan. Proponlo aparte, en "Necesita OK", aunque te hayan pedido aplicar los cambios; se toca solo si el OK nombra ese cambio.
 
 ## Qué buscar
 - Duplicación real (el mismo bloque dos o más veces) que se pueda unir sin forzarlo.
@@ -36,6 +38,8 @@ Responde siempre en **español**.
 ## Simplificación: <rama>
 ### Cambios (propuestos | aplicados)
 1. [archivo:línea] Qué y por qué. Antes → después (breve).
+### Necesita OK (código sensible)
+- [archivo:línea] Qué, por qué y qué riesgo tiene.
 ### Descartados a propósito
 - Lo que parecía simplificable pero se deja, y por qué.
 ### Verificación
