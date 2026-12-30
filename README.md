@@ -98,6 +98,8 @@ Viene con el núcleo (plugin `arnes`), así que protege en **todos** los proyect
 | **Bloquea** (lo ejecutas tú a mano) | `espefuse burn_*`, `idf.py efuse-burn*`, `avrdude` escribiendo fuses o lock (incluye UPDI: `syscfg0`, `bodcfg`…, y `-T "write lfuse…"`), `STM32_Programmer_CLI -ob/-optionbytes RDP=…`, `-lockRDP1/2`, `-otp write`, `-ssp/-sfi`, `st-flash --area=option\|otp\|optcr`, `openocd … lock`/`option_write`/`options_write`, `nrfjprog --rbp`, `pio run -t fuses\|bootloader`, `picotool otp set`, `arduino-cli burn-bootloader`, `bossac -s/-l`, `stm32flash -j`, `flashrom --wp-*`, `dfu-programmer setsecure`, `minipro -c config -w`, `pymcuprog write -m fuses`, `blhost efuse-program-once`, `commander device lock`, `fastboot … lock`, `make/cmake fuses\|lockbits\|burn-fuses\|burn-lock`, y `git bisect run`/`rebase -x`/`submodule foreach` que lancen cualquiera de los anteriores |
 | **Pide confirmación** | `idf.py flash`, `esptool write_flash`, `espflash flash`, `pio run -t upload`, `pio test` en una placa, `west flash`, `st-flash write`, `STM32_Programmer_CLI -w/-e/-rdu`, `openocd … program`/`program_esp`/`unlock`, `pyocd flash`, `probe-rs download`, `cargo flash/embed`, `nrfjprog --program/--eraseuicr`, `nrfutil dfu`, `avrdude -U flash:w`, `dfu-util -D`, `picotool load`, `flashrom -w`, J-Link, J-Flash, openFPGALoader, iceprog, ipecmd, pk2cmd, fastboot, bmaptool, `make/ninja/cmake flash\|upload\|program\|erase\|lock`, copiar `.uf2/.bin/.hex` a `/media/…`, `dd of=/dev/…` o `cat img > /dev/sdX`, `mkfs`/`wipefs` sobre `/dev/…`. También lo irreversible cuando solo aparece **dentro de un texto** que nadie ejecuta de forma evidente (`sed … e`, `awk system()`, `curl -d '…'`) |
 
+**En modo automático se bloquea también lo que pide confirmación**, porque ahí nadie la responde: vale para los modos `auto`, `bypassPermissions` y `dontAsk`. Para grabar, ejecútalo tú o cambia a un modo que pregunte.
+
 **Cómo detecta:**
 - Busca la herramienta en **cualquier posición** del comando. Por eso no importan los prefijos ni la forma de lanzarla: `sudo -u x`, `timeout 30`, `nice -n 10`, `xargs`, `docker run`, `ssh host`, bucles `for/while/if`, `python3 ruta/espefuse.py`, `python -m`, `pio pkg exec --`.
 - Analiza el texto entre comillas como otro comando: `bash -lc "…"`, `ssh host "…"`, `eval "…"`, `"$(…)"`, comillas invertidas.
@@ -108,7 +110,7 @@ Viene con el núcleo (plugin `arnes`), así que protege en **todos** los proyect
 **Límites:**
 - Analiza el texto del comando. Un script propio (`./grabar.sh`), un `Makefile` con un nombre de objetivo raro o un programa que llame a estas herramientas por dentro **no se detecta**. Por eso la regla también está escrita en el CLAUDE.md global.
 - `cargo run` con un runner de `probe-rs` o `espflash` en `.cargo/config.toml` graba la placa y **no se detecta**.
-- Puede pedir confirmación de más: con `make flash_test` o `make lock` (en Python también es un objetivo común), con un `python -c` o `curl -d` cuyo texto incluya "make fuses", o con más de 4 niveles de comandos anidados.
+- Puede pedir confirmación de más (y en modo automático, bloquear de más): con `make flash_test` o `make lock` (en Python también es un objetivo común), con un `python -c` o `curl -d` cuyo texto incluya "make fuses", o con más de 4 niveles de comandos anidados.
 
 Código y pruebas: `plugins/arnes/hooks/`.
 

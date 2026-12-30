@@ -8,6 +8,8 @@ Lee del stdin el JSON que envía Claude Code antes de ejecutar una herramienta
   protección de lectura, OTP). Se bloquean siempre; las ejecuta el responsable
   a mano.
 - "ask": grabar o borrar firmware o memorias. Claude Code pide confirmación.
+  Si la sesión está en un modo en el que nadie la responde (`auto`,
+  `bypassPermissions` o `dontAsk`), se bloquea: grabar necesita un OK de verdad.
 - sin salida: el comando sigue el flujo normal de permisos.
 
 Cómo analiza: separa el comando en segmentos (`;`, `&&`, `|`, `(`...) y busca
@@ -36,6 +38,9 @@ import sys
 
 DENY = "deny"
 ASK = "ask"
+# Valores de `permission_mode` sin una persona que confirme (code.claude.com/docs/en/hooks). Un "deny" del
+# hook vale en todos los modos.
+_SIN_CONFIRMACION = ("auto", "bypassPermissions", "dontAsk")
 _GRAVEDAD = {None: 0, ASK: 1, DENY: 2}
 _NADA = (None, None)  # (decisión, motivo) cuando no hay nada que decir
 _PROFUNDIDAD_MAX = 4
@@ -731,6 +736,12 @@ def main() -> int:
         return 0
     if decision == DENY:
         motivo = f"Bloqueado por el arnés: {motivo}. Si de verdad hay que hacerlo, lo ejecuta el responsable a mano."
+    elif entrada.get("permission_mode") in _SIN_CONFIRMACION:
+        decision = DENY
+        motivo = (
+            f"Bloqueado por el arnés: {motivo}, y en el modo `{entrada['permission_mode']}` nadie lo confirma. "
+            "Pídele al responsable que lo ejecute a mano o que cambie a un modo que pida confirmación."
+        )
     else:
         motivo = f"El arnés pide confirmación: {motivo}. ¿Está conectado el dispositivo correcto?"
     salida = {

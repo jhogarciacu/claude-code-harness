@@ -263,8 +263,8 @@ class PruebasScript(unittest.TestCase):
     def correr(self, entrada: str):
         return subprocess.run([sys.executable, SCRIPT], input=entrada, capture_output=True, text=True, timeout=10)
 
-    def decision(self, comando: str):
-        r = self.correr(json.dumps({"tool_name": "Bash", "tool_input": {"command": comando}}))
+    def decision(self, comando: str, **campos):
+        r = self.correr(json.dumps({"tool_name": "Bash", "tool_input": {"command": comando}, **campos}))
         self.assertEqual(r.returncode, 0, r.stderr)
         if not r.stdout.strip():
             return None
@@ -278,6 +278,20 @@ class PruebasScript(unittest.TestCase):
 
     def test_salida_ask(self):
         self.assertEqual(self.decision("west flash")["permissionDecision"], "ask")
+
+    def test_r02_sin_quien_confirme_grabar_se_bloquea(self):
+        for modo in ("auto", "bypassPermissions", "dontAsk"):
+            with self.subTest(modo=modo):
+                salida = self.decision("idf.py -p /dev/ttyUSB0 flash", permission_mode=modo)
+                self.assertEqual(salida["permissionDecision"], "deny")
+                self.assertIn(modo, salida["permissionDecisionReason"])
+                self.assertIn("responsable", salida["permissionDecisionReason"])
+                self.assertIsNone(self.decision("idf.py build", permission_mode=modo))
+
+    def test_r02_con_quien_confirme_grabar_pregunta(self):
+        for modo in ("default", "acceptEdits", "plan", None, 5, ["auto"], {"a": 1}):
+            with self.subTest(modo=modo):
+                self.assertEqual(self.decision("west flash", permission_mode=modo)["permissionDecision"], "ask")
 
     def test_sin_salida_si_es_inofensivo(self):
         self.assertIsNone(self.decision("ls"))
