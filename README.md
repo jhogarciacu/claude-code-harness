@@ -118,11 +118,12 @@ Código y pruebas: `plugins/arnes/hooks/`.
 plugins/<plugin>/                 # cada plugin: .claude-plugin/plugin.json, agents/, hooks/, reglas.md
 global/CLAUDE.md                  # reglas generales (enlazado a ~/.claude/CLAUDE.md)
 herramientas/validar.py           # valida marketplace, manifiestos, hooks y copias compartidas
+ruff.toml                         # reglas de lint y formato (solo desarrollo)
 pruebas.sh                        # corre todas las verificaciones
 CLAUDE.md                         # reglas de trabajo en este repo
 Docs/                             # documentación del arnés (ver abajo)
 ```
-Antes de cada commit: `./pruebas.sh`
+Antes de cada commit: `./pruebas.sh`. Para el lint y el formato necesita [`uv`](https://docs.astral.sh/uv/), que baja `ruff` la primera vez; el arnés instalado no lo usa.
 
 ## Actualizar
 El CLAUDE.md global y los plugins se leen en vivo de la carpeta clonada, así que actualizar es traer `main`:

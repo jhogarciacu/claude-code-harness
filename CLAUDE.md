@@ -20,10 +20,10 @@ El arnés de Claude Code del responsable: un núcleo (`plugins/arnes`) instalado
 - Las plantillas de `plugins/arnes/skills/capas/plantillas/` usan marcadores `$nombre` y solo las llena `arnes.py`.
 
 ## Comandos
-- Pruebas, estructura y sintaxis: `./pruebas.sh`
+- Pruebas, estructura, lint, formato y sintaxis: `./pruebas.sh`
 - Validar con Claude Code: `claude plugin validate .` y `claude plugin validate plugins/<plugin>`
 - Una prueba suelta: `python3 -m unittest discover -s <carpeta del test>`
-- Lint y formato: no hay herramienta todavía (propuesta en `Docs/plan.md`).
+- Lint y formato (`ruff`, solo para desarrollar): los comprueba `./pruebas.sh`. Para arreglarlos: `uvx ruff@0.17.8 check --fix .` y `uvx ruff@0.17.8 format .`. La versión se cambia a la vez en `ruff.toml`, `pruebas.sh` y aquí.
 
 ## Definición de terminado
 - Pruebas según `Docs/pruebas.md` (unitarias con mutación de lo nuevo y `claude -p` si cambia el comportamiento), `./pruebas.sh` en verde y `claude plugin validate` si cambió un plugin.

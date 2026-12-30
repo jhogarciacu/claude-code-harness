@@ -101,6 +101,7 @@ plugins/
   sistema/    reglas.md · hooks/anunciar.py (esqueleto; depende de las otras capas)
 global/CLAUDE.md                    # reglas generales (enlazado a ~/.claude/CLAUDE.md)
 herramientas/validar.py             # valida marketplace, manifiestos, hooks y copias de anunciar.py
+ruff.toml                           # reglas de lint y formato (solo desarrollo)
 pruebas.sh                          # corre todas las verificaciones
 CLAUDE.md                           # reglas de trabajo en este repo
 Docs/                               # contexto, requisitos, plan, pruebas, decisiones, arquitectura y tareas

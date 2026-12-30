@@ -283,26 +283,35 @@ def preparar(proyecto: str, capas: list[str], nombre: str, descripcion: str) -> 
     return _crear_esqueleto(proyecto, capas, esqueleto.valores_por_defecto(nombre, descripcion, _texto_capas(capas)))
 
 
-def iniciar(proyecto: str, borrador: dict, capas: list[str], hoy: str | None = None,
-            escribir: bool = False) -> dict[str, list[str]]:
+def iniciar(
+    proyecto: str, borrador: dict, capas: list[str], hoy: str | None = None, escribir: bool = False
+) -> dict[str, list[str]]:
     """Esqueleto lleno con un borrador ya validado. Sin `escribir`, informa qué se crearía y no toca nada.
     Devuelve el informe de `_crear_esqueleto` más "avisos"."""
     valores = esqueleto.valores_de_borrador(
-        borrador, _texto_capas(capas), lambda nombre, v: _llenar("fragmentos", nombre, valores=v),
-        hoy or date.today().isoformat())
+        borrador,
+        _texto_capas(capas),
+        lambda nombre, v: _llenar("fragmentos", nombre, valores=v),
+        hoy or date.today().isoformat(),
+    )
     informe = _crear_esqueleto(proyecto, capas, valores, escribir=escribir)
     informe["avisos"] = []
     if os.path.isfile(os.path.join(proyecto, "Docs", "vision.md")):
-        informe["avisos"].append("Docs/vision.md existe (esqueleto anterior): su contenido va ahora en Docs/contexto.md. "
-                                 "Revísalo, pasa lo que sirva y bórralo cuando el responsable lo diga")
+        informe["avisos"].append(
+            "Docs/vision.md existe (esqueleto anterior): su contenido va ahora en Docs/contexto.md. "
+            "Revísalo, pasa lo que sirva y bórralo cuando el responsable lo diga"
+        )
     if "Docs/contexto.md" in informe["existentes"]:
-        informe["avisos"].append("Docs/contexto.md ya existía y no se tocó: el borrador no quedó escrito ahí. "
-                                 "Compáralo con el borrador y propone los cambios al responsable")
+        informe["avisos"].append(
+            "Docs/contexto.md ya existía y no se tocó: el borrador no quedó escrito ahí. "
+            "Compáralo con el borrador y propone los cambios al responsable"
+        )
     return informe
 
 
-def _crear_esqueleto(proyecto: str, capas: list[str], valores: dict[str, str],
-                     escribir: bool = True) -> dict[str, list[str]]:
+def _crear_esqueleto(
+    proyecto: str, capas: list[str], valores: dict[str, str], escribir: bool = True
+) -> dict[str, list[str]]:
     docs = os.path.join(proyecto, "Docs")
     if os.path.exists(docs) and not os.path.isdir(docs):
         raise ErrorArnes(f"{docs} existe pero no es una carpeta; no se creó nada")
@@ -357,7 +366,9 @@ def completar(proyecto: str, capas: list[str]) -> list[str]:
             _agregar_al_final(os.path.join(proyecto, ".gitignore"), "\n".join(lineas) + "\n")
             agregado += [f".gitignore: {linea}" for linea in lineas]
     except OSError as error:
-        raise ErrorArnes(f"no se pudo completar ({error.strerror}). Ya se agregó: {', '.join(agregado) or 'nada'}") from None
+        raise ErrorArnes(
+            f"no se pudo completar ({error.strerror}). Ya se agregó: {', '.join(agregado) or 'nada'}"
+        ) from None
     return agregado
 
 
@@ -499,9 +510,14 @@ def main(argv: list[str] | None = None) -> int:
             else:
                 print("Sin cambios. Capas activas en este proyecto: " + _lista(activas))
         elif args.orden == "preparar":
-            informe = preparar(proyecto, expandir(args.capas, disponibles),
-                               args.nombre or os.path.basename(proyecto), args.descripcion)
-            for etiqueta, clave in (("Creado", "creados"), ("Ya existía (no se tocó)", "existentes"), ("Falta", "faltan")):
+            informe = preparar(
+                proyecto, expandir(args.capas, disponibles), args.nombre or os.path.basename(proyecto), args.descripcion
+            )
+            for etiqueta, clave in (
+                ("Creado", "creados"),
+                ("Ya existía (no se tocó)", "existentes"),
+                ("Falta", "faltan"),
+            ):
                 for item in informe[clave]:
                     print(f"{etiqueta}: {item}")
         elif args.orden == "iniciar":

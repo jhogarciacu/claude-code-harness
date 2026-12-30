@@ -34,17 +34,38 @@ def tabla_bom(fabricante: str, bom: list[dict], huellas: dict[str, set[str]]) ->
     grupos: dict[tuple, list[str]] = {}
     for f in bom:
         if not f["DNP"]:
-            clave = (f["Value"], f["Footprint"].rsplit(":", 1)[-1], f["Manufacturer"], f["MPN"], f.get("LCSC", ""),
-                     _tipo(f["Refs"], huellas) if fabricante == "pcbway" else "")
+            clave = (
+                f["Value"],
+                f["Footprint"].rsplit(":", 1)[-1],
+                f["Manufacturer"],
+                f["MPN"],
+                f.get("LCSC", ""),
+                _tipo(f["Refs"], huellas) if fabricante == "pcbway" else "",
+            )
             grupos.setdefault(clave, []).append(f["Refs"])
-    lineas = sorted(((sorted(refs, key=_orden), clave) for clave, refs in grupos.items()), key=lambda g: _orden(g[0][0]))
+    lineas = sorted(
+        ((sorted(refs, key=_orden), clave) for clave, refs in grupos.items()), key=lambda g: _orden(g[0][0])
+    )
     if fabricante == "jlcpcb":
         return [["Comment", "Designator", "Footprint", "JLCPCB Part #"]] + [
-            [valor, ",".join(refs), huella, lcsc] for refs, (valor, huella, _, _, lcsc, _) in lineas]
-    return [["Item #", "*Designator", "*Qty", "Manufacturer", "*Mfg Part #", "Description / Value",
-             "*Package/Footprint", "Type", "Your Instructions / Notes"]] + [
+            [valor, ",".join(refs), huella, lcsc] for refs, (valor, huella, _, _, lcsc, _) in lineas
+        ]
+    return [
+        [
+            "Item #",
+            "*Designator",
+            "*Qty",
+            "Manufacturer",
+            "*Mfg Part #",
+            "Description / Value",
+            "*Package/Footprint",
+            "Type",
+            "Your Instructions / Notes",
+        ]
+    ] + [
         [str(i), ",".join(refs), str(len(refs)), marca, mpn, valor, huella, tipo, ""]
-        for i, (refs, (valor, huella, marca, mpn, _, tipo)) in enumerate(lineas, 1)]
+        for i, (refs, (valor, huella, marca, mpn, _, tipo)) in enumerate(lineas, 1)
+    ]
 
 
 def tabla_posiciones(fabricante: str, posiciones: list[dict], huellas: dict[str, set[str]]) -> list[list[str]]:
@@ -60,11 +81,14 @@ def tabla_posiciones(fabricante: str, posiciones: list[dict], huellas: dict[str,
     if fabricante == "jlcpcb":
         lados = {"top": "Top", "bottom": "Bottom"}
         return [["Designator", "Mid X", "Mid Y", "Layer", "Rotation"]] + [
-            [f["Ref"], mm(f["PosX"]), mm(f["PosY"]), lados[f["Side"]], giro(f["Rot"])] for f in filas]
+            [f["Ref"], mm(f["PosX"]), mm(f["PosY"]), lados[f["Side"]], giro(f["Rot"])] for f in filas
+        ]
     lados = {"top": "T", "bottom": "B"}
     return [["Designator", "Footprint", "Mid X", "Mid Y", "TB", "Rotation", "Comment"]] + [
         [f["Ref"], f["Package"], mm(f["PosX"]), mm(f["PosY"]), lados[f["Side"]], giro(f["Rot"]), f["Val"]]
-        for f in filas if _tipo(f["Ref"], huellas) != "thru-hole"]
+        for f in filas
+        if _tipo(f["Ref"], huellas) != "thru-hole"
+    ]
 
 
 def notas(fabricante: str, bom: list[dict], posiciones: list[dict], huellas: dict[str, set[str]]) -> list[str]:
@@ -74,19 +98,29 @@ def notas(fabricante: str, bom: list[dict], posiciones: list[dict], huellas: dic
     if fabricante == "jlcpcb":
         sin_lcsc = sorted((f["Refs"] for f in bom if not f["DNP"] and not f.get("LCSC", "").strip()), key=_orden)
         if sin_lcsc:
-            salida.append(f"{len(sin_lcsc)} de {len(montadas)} componentes sin número de LCSC: JLCPCB no recibe su MPN "
-                          f"(su plantilla no tiene esa columna) y hay que elegir la pieza al pedir: {', '.join(sin_lcsc)}")
+            salida.append(
+                f"{len(sin_lcsc)} de {len(montadas)} componentes sin número de LCSC: JLCPCB no recibe su MPN "
+                f"(su plantilla no tiene esa columna) y hay que elegir la pieza al pedir: {', '.join(sin_lcsc)}"
+            )
         return salida
-    omitidas = sorted((f["Ref"] for f in posiciones if f["Ref"] and _tipo(f["Ref"], huellas) == "thru-hole"), key=_orden)
+    omitidas = sorted(
+        (f["Ref"] for f in posiciones if f["Ref"] and _tipo(f["Ref"], huellas) == "thru-hole"), key=_orden
+    )
     if omitidas:
-        salida.append(f"{len(omitidas)} piezas thru-hole fuera de las posiciones (PCBWay solo lista las SMD): {', '.join(omitidas)}")
+        salida.append(
+            f"{len(omitidas)} piezas thru-hole fuera de las posiciones (PCBWay solo lista las SMD): {', '.join(omitidas)}"
+        )
     sin_tipo = [r for r in montadas if not _tipo(r, huellas)]
     if sin_tipo:
-        salida.append(f"{len(sin_tipo)} componentes sin tipo SMD o thru-hole en su huella: la columna Type va vacía: {', '.join(sin_tipo)}")
+        salida.append(
+            f"{len(sin_tipo)} componentes sin tipo SMD o thru-hole en su huella: la columna Type va vacía: {', '.join(sin_tipo)}"
+        )
     return salida
 
 
-def escribir(carpeta, fabricante: str, bom: list[dict], posiciones: list[dict], huellas: dict[str, set[str]]) -> list[str]:
+def escribir(
+    carpeta, fabricante: str, bom: list[dict], posiciones: list[dict], huellas: dict[str, set[str]]
+) -> list[str]:
     """Escribe los dos archivos en la carpeta y devuelve sus nombres."""
     nombres = [f"bom-{fabricante}.csv", f"posiciones-{fabricante}." + ("csv" if fabricante == "jlcpcb" else "txt")]
     tablas = [tabla_bom(fabricante, bom, huellas), tabla_posiciones(fabricante, posiciones, huellas)]

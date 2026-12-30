@@ -14,6 +14,7 @@ sys.path.insert(0, os.path.dirname(__file__))
 
 from proteger_hardware import ASK, DENY, evaluar  # noqa: E402
 
+
 def _anidar(comando: str, niveles: int) -> str:
     for _ in range(niveles):
         comando = "bash -c " + shlex.quote(comando)
@@ -260,9 +261,7 @@ class PruebasScript(unittest.TestCase):
     """Ejecuta el script como lo haría Claude Code: JSON por stdin."""
 
     def correr(self, entrada: str):
-        return subprocess.run(
-            [sys.executable, SCRIPT], input=entrada, capture_output=True, text=True, timeout=10
-        )
+        return subprocess.run([sys.executable, SCRIPT], input=entrada, capture_output=True, text=True, timeout=10)
 
     def decision(self, comando: str):
         r = self.correr(json.dumps({"tool_name": "Bash", "tool_input": {"command": comando}}))
@@ -288,9 +287,14 @@ class PruebasScript(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
     def test_entrada_invalida_no_bloquea(self):
-        for entrada in ["esto no es json", "[1, 2]", '"texto"', "null",
-                        '{"tool_name": "Bash", "tool_input": null}',
-                        '{"tool_name": "Bash", "tool_input": {"command": 5}}']:
+        for entrada in [
+            "esto no es json",
+            "[1, 2]",
+            '"texto"',
+            "null",
+            '{"tool_name": "Bash", "tool_input": null}',
+            '{"tool_name": "Bash", "tool_input": {"command": 5}}',
+        ]:
             with self.subTest(entrada=entrada):
                 r = self.correr(entrada)
                 self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)

@@ -68,8 +68,12 @@ def _en_codigo(lineas: list[str]) -> list[bool]:
             marcas.append(cerco is not None)
         else:
             marcas.append(True)
-            if (abre and abre.group(1)[0] == cerco[0] and len(abre.group(1)) >= len(cerco)
-                    and not linea[abre.end():].strip()):
+            if (
+                abre
+                and abre.group(1)[0] == cerco[0]
+                and len(abre.group(1)) >= len(cerco)
+                and not linea[abre.end() :].strip()
+            ):
                 cerco = None
     return marcas
 
@@ -78,9 +82,9 @@ def celdas(linea: str) -> list[str] | None:
     """Celdas de una fila de tabla, o None si la línea no es una fila `| … |`."""
     texto = linea.rstrip("\r\n")
     barras = _barras(texto)
-    if len(barras) < 2 or texto[: barras[0]].strip() or texto[barras[-1] + 1:].strip():
+    if len(barras) < 2 or texto[: barras[0]].strip() or texto[barras[-1] + 1 :].strip():
         return None
-    return [texto[a + 1: b].strip() for a, b in zip(barras, barras[1:])]
+    return [texto[a + 1 : b].strip() for a, b in zip(barras, barras[1:])]
 
 
 def _limpiar_id(celda: str) -> str:
@@ -108,8 +112,12 @@ def filas(lineas: list[str], archivo: str) -> list[Fila]:
             nivel = len(titulo.group(1))
             titulos = [(n, texto) for n, texto in titulos if n < nivel] + [(nivel, titulo.group(2).strip())]
         encabezado = celdas(lineas[i])
-        if (encabezado and encabezado[0] == "ID" and i + 1 < len(lineas)
-                and _SEPARADOR.match(lineas[i + 1].rstrip("\r\n"))):
+        if (
+            encabezado
+            and encabezado[0] == "ID"
+            and i + 1 < len(lineas)
+            and _SEPARADOR.match(lineas[i + 1].rstrip("\r\n"))
+        ):
             j = i + 2
             while j < len(lineas):
                 fila = celdas(lineas[j])
@@ -187,8 +195,8 @@ def cambiar_estado(proyecto: str, tarea: str, estado: str) -> tuple[str, str]:
     lineas = _leer(ruta)
     linea = lineas[fila.numero]
     barras = _barras(linea)
-    antes = linea[barras[columna] + 1: barras[columna + 1]].strip()
-    lineas[fila.numero] = linea[: barras[columna] + 1] + f" {estado} " + linea[barras[columna + 1]:]
+    antes = linea[barras[columna] + 1 : barras[columna + 1]].strip()
+    lineas[fila.numero] = linea[: barras[columna] + 1] + f" {estado} " + linea[barras[columna + 1] :]
     _escribir(ruta, "".join(lineas))
     return antes, estado
 

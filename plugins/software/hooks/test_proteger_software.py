@@ -1,8 +1,8 @@
 """Pruebas del hook proteger_software.  Ejecutar: python3 -m unittest discover -s plugins/software/hooks"""
 
 import json
-import shlex
 import os
+import shlex
 import subprocess
 import sys
 import tempfile
@@ -27,7 +27,7 @@ PREGUNTAN = [
     'mongosh --eval "db.dropDatabase()"',
     'mongosh --eval "db.logs.deleteMany({})"',
     "psql <<EOF\nDROP TABLE x;\nEOF",
-    'python3 -c "conn.execute(\'DELETE FROM t\')"',
+    "python3 -c \"conn.execute('DELETE FROM t')\"",
     'docker exec db psql -U app -c "DROP TABLE x"',
     "dropdb tienda",
     "mysqladmin -u root drop tienda",
@@ -229,9 +229,17 @@ class PruebasMain(unittest.TestCase):
         self.assertEqual((r.returncode, r.stdout), (0, ""))
 
     def test_entradas_invalidas_salen_con_cero(self):
-        for entrada in ["", "no es json", "[1, 2]", "null", {"tool_name": "Bash"}, {"tool_name": "Bash", "tool_input": 3},
-                        {"tool_name": "Bash", "tool_input": {"command": ["a"]}}, {"tool_name": ["Bash"]},
-                        {"tool_name": "Bash", "tool_input": {"command": "psql -f x.sql"}, "cwd": 5}]:
+        for entrada in [
+            "",
+            "no es json",
+            "[1, 2]",
+            "null",
+            {"tool_name": "Bash"},
+            {"tool_name": "Bash", "tool_input": 3},
+            {"tool_name": "Bash", "tool_input": {"command": ["a"]}},
+            {"tool_name": ["Bash"]},
+            {"tool_name": "Bash", "tool_input": {"command": "psql -f x.sql"}, "cwd": 5},
+        ]:
             with self.subTest(entrada=entrada):
                 r = self._correr(entrada)
                 self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
@@ -262,15 +270,26 @@ class PruebasSoloTexto(unittest.TestCase):
     """R-13: los programas de solo texto se ignoran, pero solo en su propio segmento."""
 
     def test_r13_solo_texto_no_pregunta(self):
-        for comando in ['printf "DROP TABLE x"', 'echo "DELETE FROM t" > a.txt', 'gh pr create --body "terraform apply"',
-                        'git log --grep "npm publish"', "cat <<EOF\nkubectl delete pod x\nEOF",
-                        'psql -c "SELECT 1" | grep "DROP TABLE"', 'git commit -m "dropdb tienda"']:
+        for comando in [
+            'printf "DROP TABLE x"',
+            'echo "DELETE FROM t" > a.txt',
+            'gh pr create --body "terraform apply"',
+            'git log --grep "npm publish"',
+            "cat <<EOF\nkubectl delete pod x\nEOF",
+            'psql -c "SELECT 1" | grep "DROP TABLE"',
+            'git commit -m "dropdb tienda"',
+        ]:
             with self.subTest(comando=comando):
                 self.assertEqual(evaluar(comando), [])
 
     def test_r13_otro_segmento_si_pregunta(self):
-        for comando in ["echo hola; terraform apply", "echo hola && kubectl delete pod x",
-                        'git log | psql -c "DROP TABLE x"', "grep -q x f || npm publish", "sed -i s/a/b/ f\nflyway migrate"]:
+        for comando in [
+            "echo hola; terraform apply",
+            "echo hola && kubectl delete pod x",
+            'git log | psql -c "DROP TABLE x"',
+            "grep -q x f || npm publish",
+            "sed -i s/a/b/ f\nflyway migrate",
+        ]:
             with self.subTest(comando=comando):
                 self.assertTrue(evaluar(comando))
 
@@ -279,9 +298,16 @@ class PruebasSimulacro(unittest.TestCase):
     """R-13: un simulacro no pregunta; `--dry-run=none` sí es real."""
 
     def test_r13_simulacro_no_pregunta(self):
-        for comando in ["kubectl delete pod x --dry-run=client", "pnpm publish --dry-run", "cargo publish --dry-run",
-                        "aws s3 sync dist s3://b --delete --dryrun", "ansible-playbook -C site.yml",
-                        "atlas schema apply --dry-run -u $DB", "make deploy --dry-run", "alembic upgrade head --dry-run"]:
+        for comando in [
+            "kubectl delete pod x --dry-run=client",
+            "pnpm publish --dry-run",
+            "cargo publish --dry-run",
+            "aws s3 sync dist s3://b --delete --dryrun",
+            "ansible-playbook -C site.yml",
+            "atlas schema apply --dry-run -u $DB",
+            "make deploy --dry-run",
+            "alembic upgrade head --dry-run",
+        ]:
             with self.subTest(comando=comando):
                 self.assertEqual(evaluar(comando), [])
 
@@ -307,8 +333,11 @@ class PruebasHeredocs(unittest.TestCase):
         self.assertEqual(evaluar("psql <<EOF\nSELECT 1;\nEOF"), [])
 
     def test_r13_variantes_de_marca(self):
-        for comando in ["psql <<'SQL'\nDROP TABLE x;\nSQL", 'psql <<"FIN"\nDROP TABLE x;\nFIN',
-                        "psql <<-EOF\n\tDROP TABLE x;\n\tEOF"]:
+        for comando in [
+            "psql <<'SQL'\nDROP TABLE x;\nSQL",
+            'psql <<"FIN"\nDROP TABLE x;\nFIN',
+            "psql <<-EOF\n\tDROP TABLE x;\n\tEOF",
+        ]:
             with self.subTest(comando=comando):
                 self.assertTrue(evaluar(comando))
 
@@ -328,8 +357,11 @@ class PruebasAnidados(unittest.TestCase):
     """R-13: el texto entre comillas que es otro comando se analiza; el que no, no."""
 
     def test_r13_anidado_pregunta(self):
-        for comando in ['bash -c "bash -c \\"terraform apply\\""', "ssh prod 'cd app && npx prisma migrate deploy'",
-                        'kubectl exec db -- sh -c "redis-cli FLUSHALL"']:
+        for comando in [
+            'bash -c "bash -c \\"terraform apply\\""',
+            "ssh prod 'cd app && npx prisma migrate deploy'",
+            'kubectl exec db -- sh -c "redis-cli FLUSHALL"',
+        ]:
             with self.subTest(comando=comando):
                 self.assertTrue(evaluar(comando))
 
@@ -349,15 +381,32 @@ class PruebasSQLDetalle(unittest.TestCase):
     """R-13: cada patrón de SQL destructivo, y la división por sentencias."""
 
     def test_r13_patrones(self):
-        for texto in ["drop table x", "DROP SCHEMA s CASCADE", "drop materialized view v", "TRUNCATE TABLE t",
-                      "truncate `t`", "flushdb", "db.users.drop()", "db.x.deleteMany( { } )", "db.dropDatabase ()",
-                      "update t set a=1", 'DELETE FROM "t"']:
+        for texto in [
+            "drop table x",
+            "DROP SCHEMA s CASCADE",
+            "drop materialized view v",
+            "TRUNCATE TABLE t",
+            "truncate `t`",
+            "flushdb",
+            "db.users.drop()",
+            "db.x.deleteMany( { } )",
+            "db.dropDatabase ()",
+            "update t set a=1",
+            'DELETE FROM "t"',
+        ]:
             with self.subTest(texto=texto):
                 self.assertTrue(motivos_sql(texto))
 
     def test_r13_no_destructivo(self):
-        for texto in ["SELECT drop FROM t", "truncate -s 0 a.log", "DELETE FROM t WHERE id = 1",
-                      "UPDATE t SET a = 1 WHERE id = 2", "db.x.deleteMany({a: 1})", "apt update && apt upgrade", ""]:
+        for texto in [
+            "SELECT drop FROM t",
+            "truncate -s 0 a.log",
+            "DELETE FROM t WHERE id = 1",
+            "UPDATE t SET a = 1 WHERE id = 2",
+            "db.x.deleteMany({a: 1})",
+            "apt update && apt upgrade",
+            "",
+        ]:
             with self.subTest(texto=texto):
                 self.assertEqual(motivos_sql(texto), [])
 
@@ -383,15 +432,26 @@ class PruebasArchivosSQLDetalle(unittest.TestCase):
         self.tmp.cleanup()
 
     def test_r13_clientes_y_prefijos(self):
-        for comando in ["sudo -u postgres psql -f borrar.sql", "PGPASSWORD=x psql -f borrar.sql",
-                        "sqlite3 app.db < borrar.sql", f"psql --file={self.borrar}", "mysql -e 'source x' < borrar.sql",
-                        "psql -f no_existe.sql -f borrar.sql", "docker exec -i db psql -U app < borrar.sql"]:
+        for comando in [
+            "sudo -u postgres psql -f borrar.sql",
+            "PGPASSWORD=x psql -f borrar.sql",
+            "sqlite3 app.db < borrar.sql",
+            f"psql --file={self.borrar}",
+            "mysql -e 'source x' < borrar.sql",
+            "psql -f no_existe.sql -f borrar.sql",
+            "docker exec -i db psql -U app < borrar.sql",
+        ]:
             with self.subTest(comando=comando):
                 self.assertTrue(evaluar(comando, self.tmp.name))
 
     def test_r13_sin_cliente_no_lee(self):
-        for comando in ["cat borrar.sql", "vim borrar.sql", "python3 cargar.py borrar.sql", "git add borrar.sql",
-                        "mv borrar.sql viejo.sql"]:
+        for comando in [
+            "cat borrar.sql",
+            "vim borrar.sql",
+            "python3 cargar.py borrar.sql",
+            "git add borrar.sql",
+            "mv borrar.sql viejo.sql",
+        ]:
             with self.subTest(comando=comando):
                 self.assertEqual(evaluar(comando, self.tmp.name), [])
 
@@ -421,8 +481,14 @@ class PruebasHallazgos(unittest.TestCase):
         self.assertEqual(evaluar('psql -c "SELECT 1" | grep "DROP TABLE"'), [])
 
     def test_r13_mas_ayuda_y_simulacros(self):
-        for comando in ["dropdb --help", "file /usr/bin/dropdb", "terraform apply -help", "make -n deploy",
-                        "ansible-playbook --list-tasks site.yml", "kubectl help delete"]:
+        for comando in [
+            "dropdb --help",
+            "file /usr/bin/dropdb",
+            "terraform apply -help",
+            "make -n deploy",
+            "ansible-playbook --list-tasks site.yml",
+            "kubectl help delete",
+        ]:
             with self.subTest(comando=comando):
                 self.assertEqual(evaluar(comando), [])
 
@@ -455,34 +521,58 @@ class PruebasHallazgos(unittest.TestCase):
         self.assertEqual(evaluar("docker compose down -v --dry-run"), [])
 
 
-
 class PruebasRevisor(unittest.TestCase):
     """R-13: regresiones de lo que encontró el revisor de A-06."""
 
     def test_r13_borrados_que_faltaban(self):
-        for comando in ['psql -c "EXPLAIN ANALYZE DELETE FROM t WHERE id>0"',
-                        'psql -c "EXPLAIN (ANALYZE, BUFFERS) UPDATE t SET a=1 WHERE b"',
-                        'psql -c "ALTER TABLE t DROP c"', 'mysql -e "DELETE t FROM t JOIN u ON t.a=u.a"',
-                        'mysql -e "UPDATE t JOIN u ON t.a=u.a SET t.b=1"', 'mongosh --eval "db.x.remove({})"',
-                        "pg_restore --clean -d app dump.bak", "pg_restore -cv -d app dump.bak",
-                        "mongorestore --drop dump/", "npx prisma db execute --file b.sql", "npm unpublish x@1.0.0"]:
+        for comando in [
+            'psql -c "EXPLAIN ANALYZE DELETE FROM t WHERE id>0"',
+            'psql -c "EXPLAIN (ANALYZE, BUFFERS) UPDATE t SET a=1 WHERE b"',
+            'psql -c "ALTER TABLE t DROP c"',
+            'mysql -e "DELETE t FROM t JOIN u ON t.a=u.a"',
+            'mysql -e "UPDATE t JOIN u ON t.a=u.a SET t.b=1"',
+            'mongosh --eval "db.x.remove({})"',
+            "pg_restore --clean -d app dump.bak",
+            "pg_restore -cv -d app dump.bak",
+            "mongorestore --drop dump/",
+            "npx prisma db execute --file b.sql",
+            "npm unpublish x@1.0.0",
+        ]:
             with self.subTest(comando=comando):
                 self.assertTrue(evaluar(comando))
 
     def test_r13_lectura_no_pregunta(self):
-        for comando in ['psql -c "EXPLAIN ANALYZE SELECT * FROM t"', "pg_restore -l dump.bak",
-                        "kubectl rollout status deploy/web", "kubectl rollout history deploy/web",
-                        "bin/rails db:migrate:status", "npx sequelize-cli db:migrate:status", "php artisan migrate:status",
-                        "python manage.py sqlflush", "alembic upgrade head --sql", "fly scale show",
-                        "aws deploy list-applications", "cargo test publish", "npm run reset-cache",
-                        "make release-notes", "helm diff upgrade web ./chart", "# luego terraform apply\nterraform plan"]:
+        for comando in [
+            'psql -c "EXPLAIN ANALYZE SELECT * FROM t"',
+            "pg_restore -l dump.bak",
+            "kubectl rollout status deploy/web",
+            "kubectl rollout history deploy/web",
+            "bin/rails db:migrate:status",
+            "npx sequelize-cli db:migrate:status",
+            "php artisan migrate:status",
+            "python manage.py sqlflush",
+            "alembic upgrade head --sql",
+            "fly scale show",
+            "aws deploy list-applications",
+            "cargo test publish",
+            "npm run reset-cache",
+            "make release-notes",
+            "helm diff upgrade web ./chart",
+            "# luego terraform apply\nterraform plan",
+        ]:
             with self.subTest(comando=comando):
                 self.assertEqual(evaluar(comando), [])
 
     def test_r13_siguen_preguntando(self):
-        for comando in ["kubectl rollout restart deploy/web", "kubectl rollout undo deploy/web", "bin/rails db:migrate:redo",
-                        "npx sequelize-cli db:migrate:undo", "npm run release", "make deploy # a producción",
-                        "echo listo # nota\nterraform apply"]:
+        for comando in [
+            "kubectl rollout restart deploy/web",
+            "kubectl rollout undo deploy/web",
+            "bin/rails db:migrate:redo",
+            "npx sequelize-cli db:migrate:undo",
+            "npm run release",
+            "make deploy # a producción",
+            "echo listo # nota\nterraform apply",
+        ]:
             with self.subTest(comando=comando):
                 self.assertTrue(evaluar(comando))
 

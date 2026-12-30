@@ -12,6 +12,7 @@ Propuestas al planear A-02 a A-08; el arnés está construido sobre ellas.
 ## Registro
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-30 | S1-03: `ruff` corre con `uvx` y la versión fijada (0.17.8), líneas de 120 y reglas E, W, F, I, B, UP y SIM, sin E501 ni B905. Sin `uvx`, `./pruebas.sh` sale en rojo | No instala nada en el sistema y da igual resultado en cada equipo. Un lint que se salta en silencio parecería aprobado. E501 solo marcaba textos largos, y B905, recorridos de listas de largo distinto que son a propósito. Criterio mío; `ruff` lo aprobó el responsable |
 | 2026-12-30 | A-17b: el criterio de revisión va en el comando `/hardware:revisar` y no en `reglas.md`. Es una recomendación: `/hardware:fabricar` no la exige | `reglas.md` se carga en cada sesión. Si debe bloquear se decide después de usarla en el piloto. Lo aprobó el responsable |
 | 2026-12-30 | A-17b: un hallazgo S0 no admite excepción (`WAIVED`), y lo que falta por datos también bloquea si es S0 o S1 | La seguridad va antes que el plazo, y un dato ausente no es un visto bueno. Criterio mío, a partir del estándar del responsable |
 | 2026-12-30 | A-17b: un S1 sí admite excepción del responsable, escrita en la ficha con punto, motivo y riesgo. Un permiso general no cuenta como excepción | Coincide con la plantilla de la capa, y la excepción no se pierde al cambiar de commit. Criterio mío |

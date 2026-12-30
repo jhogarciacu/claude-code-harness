@@ -84,7 +84,9 @@ def construir(carpeta: str, origen: str = "startup") -> dict | None:
             "`/arnes:iniciar`. Si dice que no o pide otra cosa, haz lo que pide y no insistas en esta conversación."
         )
         if os.path.isfile(os.path.join(carpeta, "Docs", "vision.md")):
-            texto += " Tiene `Docs/vision.md` del esqueleto anterior: `/arnes:iniciar` puede pasar su contenido al contexto."
+            texto += (
+                " Tiene `Docs/vision.md` del esqueleto anterior: `/arnes:iniciar` puede pasar su contenido al contexto."
+            )
         return _salida(texto)
     try:
         with open(ruta, encoding="utf-8") as f:
@@ -92,11 +94,15 @@ def construir(carpeta: str, origen: str = "startup") -> dict | None:
     except (OSError, ValueError):
         return None
     if not bloque:
-        return _salida("Arnés: `Docs/contexto.md` no tiene un bloque `## Norte` con contenido. Avísale al "
-                       "responsable y propón completarlo. " + RECORDATORIO)
+        return _salida(
+            "Arnés: `Docs/contexto.md` no tiene un bloque `## Norte` con contenido. Avísale al "
+            "responsable y propón completarlo. " + RECORDATORIO
+        )
     sin_llenar = bool(_SIN_LLENAR.search(bloque))  # antes de recortar: el campo vacío puede quedar fuera
     if len(bloque) > LIMITE:
-        bloque = bloque[:LIMITE].rstrip() + "\n… (recortado: el Norte debería ser corto; léelo completo en Docs/contexto.md)"
+        bloque = (
+            bloque[:LIMITE].rstrip() + "\n… (recortado: el Norte debería ser corto; léelo completo en Docs/contexto.md)"
+        )
     texto = f"Norte del proyecto (de `Docs/contexto.md`):\n\n{bloque}\n\n{RECORDATORIO}"
     if sin_llenar:
         texto += " El Norte tiene campos sin llenar («...»): propón completarlos con el responsable."

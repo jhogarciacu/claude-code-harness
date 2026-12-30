@@ -33,8 +33,21 @@ DISENO = {
 }
 # Gerber X2/RS-274X (extensiones de KiCad y las de Protel que usan muchos fabricantes, con capas
 # internas .g1, .g2… y mecánicas .gm1, .gm2…), taladro Excellon y archivo de posiciones.
-FABRICACION = {".gbr", ".gbrjob", ".drl", ".gtl", ".gbl", ".gts", ".gbs", ".gto", ".gbo", ".gtp", ".gbp",
-               ".gko", ".pos"}
+FABRICACION = {
+    ".gbr",
+    ".gbrjob",
+    ".drl",
+    ".gtl",
+    ".gbl",
+    ".gts",
+    ".gbs",
+    ".gto",
+    ".gbo",
+    ".gtp",
+    ".gbp",
+    ".gko",
+    ".pos",
+}
 _CAPA_PROTEL = re.compile(r"^\.gm?\d+$")
 
 

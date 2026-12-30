@@ -31,20 +31,44 @@ int main(void)
 
 class PruebasRuta(unittest.TestCase):
     def test_piden_confirmacion(self):
-        for ruta in ["sdkconfig", "/p/firmware/sdkconfig", "placa.ioc", "/p/Core/proto/medida.pb.c",
-                     "medida.pb.h", "/p/managed_components/espressif__led/led.c",
-                     "/p/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c", "/p/Drivers/CMSIS/Include/core_cm4.h",
-                     "/p/build/config/sdkconfig.h", "/p/.pio/build/esp32/x.c", "/p/cmake-build-debug/main.c",
-                     "/p/build-nrf/zephyr/include/generated/autoconf.h", "/p/Middlewares/Third_Party/FreeRTOS/x.c",
-                     "/p/Middlewares/ST/STM32_USB_Device_Library/y.c", "/p/Core/Startup/startup_stm32f411retx.s",
-                     "/p/STM32F411RETX_FLASH.ld", "/p/dependencies.lock", "/p/proto/m.pb-c.c", "/p/proto/m.pb.cc"]:
+        for ruta in [
+            "sdkconfig",
+            "/p/firmware/sdkconfig",
+            "placa.ioc",
+            "/p/Core/proto/medida.pb.c",
+            "medida.pb.h",
+            "/p/managed_components/espressif__led/led.c",
+            "/p/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal.c",
+            "/p/Drivers/CMSIS/Include/core_cm4.h",
+            "/p/build/config/sdkconfig.h",
+            "/p/.pio/build/esp32/x.c",
+            "/p/cmake-build-debug/main.c",
+            "/p/build-nrf/zephyr/include/generated/autoconf.h",
+            "/p/Middlewares/Third_Party/FreeRTOS/x.c",
+            "/p/Middlewares/ST/STM32_USB_Device_Library/y.c",
+            "/p/Core/Startup/startup_stm32f411retx.s",
+            "/p/STM32F411RETX_FLASH.ld",
+            "/p/dependencies.lock",
+            "/p/proto/m.pb-c.c",
+            "/p/proto/m.pb.cc",
+        ]:
             with self.subTest(ruta=ruta):
                 self.assertIsNotNone(motivo_por_ruta(ruta))
 
     def test_no_piden_confirmacion(self):
-        for ruta in ["sdkconfig.defaults", "/p/main/main.c", "/p/proto/medida.proto", "/p/medida.options",
-                     "/p/Kconfig.projbuild", "/p/Core/Src/sensor.c", "/p/Drivers/BSP/mi_placa.c",
-                     "/p/src/builder.c", "/p/docs/build.md", "/p/Middlewares/Mio/x.c", "/p/linker/mi.ld"]:
+        for ruta in [
+            "sdkconfig.defaults",
+            "/p/main/main.c",
+            "/p/proto/medida.proto",
+            "/p/medida.options",
+            "/p/Kconfig.projbuild",
+            "/p/Core/Src/sensor.c",
+            "/p/Drivers/BSP/mi_placa.c",
+            "/p/src/builder.c",
+            "/p/docs/build.md",
+            "/p/Middlewares/Mio/x.c",
+            "/p/linker/mi.ld",
+        ]:
             with self.subTest(ruta=ruta):
                 self.assertIsNone(motivo_por_ruta(ruta))
 
@@ -94,12 +118,16 @@ class PruebasCubeMX(unittest.TestCase):
 
     def test_bloque_vacio_anclado_en_el_marcador(self):
         marca = "/* USER CODE BEGIN 2 */"
-        self.assertIsNone(evaluar("Edit", {"file_path": self.main, "old_string": marca,
-                                           "new_string": marca + "\n  otra();"}))
+        self.assertIsNone(
+            evaluar("Edit", {"file_path": self.main, "old_string": marca, "new_string": marca + "\n  otra();"})
+        )
 
     def test_cambiar_el_marcador_pregunta(self):
-        self.assertIsNotNone(evaluar("Edit", {"file_path": self.main, "old_string": "/* USER CODE BEGIN 2 */",
-                                              "new_string": "/* nada */"}))
+        self.assertIsNotNone(
+            evaluar(
+                "Edit", {"file_path": self.main, "old_string": "/* USER CODE BEGIN 2 */", "new_string": "/* nada */"}
+            )
+        )
 
     def test_replace_all_dentro_y_fuera(self):
         with open(self.main, "w", encoding="utf-8") as f:
@@ -110,9 +138,12 @@ class PruebasCubeMX(unittest.TestCase):
 
     def test_bloque_sin_cerrar_no_deja_editar_lo_generado(self):
         with open(self.main, "w", encoding="utf-8") as f:
-            f.write("/* USER CODE BEGIN A */\nx();\n  HAL_Init();\n/* USER CODE BEGIN B */\ny();\n/* USER CODE END B */\n")
-        self.assertIsNotNone(evaluar("Edit", {"file_path": self.main, "old_string": "  HAL_Init();",
-                                              "new_string": "  otra();"}))
+            f.write(
+                "/* USER CODE BEGIN A */\nx();\n  HAL_Init();\n/* USER CODE BEGIN B */\ny();\n/* USER CODE END B */\n"
+            )
+        self.assertIsNotNone(
+            evaluar("Edit", {"file_path": self.main, "old_string": "  HAL_Init();", "new_string": "  otra();"})
+        )
 
     def test_multiedit_encadenado(self):
         # La segunda edición solo existe después de la primera: se evalúa sobre el texto ya editado.
@@ -158,16 +189,23 @@ class PruebasEntrada(unittest.TestCase):
         return subprocess.run([sys.executable, SCRIPT], input=entrada, capture_output=True, text=True, timeout=10)
 
     def test_salida_ask(self):
-        r = self.correr(json.dumps({"tool_name": "Edit", "tool_input": {"file_path": "/p/sdkconfig",
-                                                                        "old_string": "a", "new_string": "b"}}))
+        r = self.correr(
+            json.dumps(
+                {"tool_name": "Edit", "tool_input": {"file_path": "/p/sdkconfig", "old_string": "a", "new_string": "b"}}
+            )
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         salida = json.loads(r.stdout)["hookSpecificOutput"]
         self.assertEqual(salida["permissionDecision"], "ask")
         self.assertIn("menuconfig", salida["permissionDecisionReason"])
 
     def test_sin_salida_y_entradas_invalidas(self):
-        for entrada in ['{"tool_name": "Edit", "tool_input": {"file_path": "/p/main/app.c"}}',
-                        "no es json", "[1]", "null"]:
+        for entrada in [
+            '{"tool_name": "Edit", "tool_input": {"file_path": "/p/main/app.c"}}',
+            "no es json",
+            "[1]",
+            "null",
+        ]:
             with self.subTest(entrada=entrada):
                 r = self.correr(entrada)
                 self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)

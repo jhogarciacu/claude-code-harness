@@ -120,9 +120,8 @@ class PruebasConstruir(unittest.TestCase):
     def test_carpetas_excluidas(self):
         self.assertIsNone(contexto.construir(os.sep))
         self.assertIsNone(contexto.construir(REPO))  # el repo del arnés no tiene Docs/contexto.md
-        with tempfile.TemporaryDirectory() as casa:
-            with mock.patch.dict(os.environ, {"HOME": casa}):
-                self.assertIsNone(contexto.construir(casa))
+        with tempfile.TemporaryDirectory() as casa, mock.patch.dict(os.environ, {"HOME": casa}):
+            self.assertIsNone(contexto.construir(casa))
 
     def test_limite_borde_exacto_no_recorta(self):
         """A-11 (3): un Norte de LIMITE caracteres justos entra entero; uno más, se recorta."""
@@ -187,8 +186,14 @@ class PruebasConstruir(unittest.TestCase):
 
 class PruebasScript(unittest.TestCase):
     def correr(self, entrada: str, **env) -> subprocess.CompletedProcess:
-        return subprocess.run([sys.executable, SCRIPT], input=entrada, capture_output=True, text=True,
-                              env={**os.environ, **env}, timeout=10)
+        return subprocess.run(
+            [sys.executable, SCRIPT],
+            input=entrada,
+            capture_output=True,
+            text=True,
+            env={**os.environ, **env},
+            timeout=10,
+        )
 
     def test_usa_cwd_de_la_entrada(self):
         with tempfile.TemporaryDirectory() as carpeta:
@@ -213,8 +218,13 @@ class PruebasScript(unittest.TestCase):
         self.assertIn("Controlador de riego", texto(json.loads(r.stdout)))
 
     def test_entradas_raras_salen_con_cero(self):
-        for entrada in ("", "no es json", "[]", json.dumps({"cwd": 5, "source": ["x"]}),
-                        json.dumps({"cwd": "/no/existe/\x00"})):
+        for entrada in (
+            "",
+            "no es json",
+            "[]",
+            json.dumps({"cwd": 5, "source": ["x"]}),
+            json.dumps({"cwd": "/no/existe/\x00"}),
+        ):
             with self.subTest(entrada=entrada):
                 r = self.correr(entrada)
                 self.assertEqual(r.returncode, 0)

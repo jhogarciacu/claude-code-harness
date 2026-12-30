@@ -130,12 +130,17 @@ class PruebasBuscar(Base):
             plan.buscar(self.proyecto, "T-1")
 
     def test_comilla_suelta_no_corta_la_tabla(self):
-        self.escribir(plan.PLAN, "| ID | Tarea | Estado |\n|---|---|---|\n| T-1 | usa ` suelto | Pendiente |\n| T-2 | x | Pendiente |\n")
+        self.escribir(
+            plan.PLAN,
+            "| ID | Tarea | Estado |\n|---|---|---|\n| T-1 | usa ` suelto | Pendiente |\n| T-2 | x | Pendiente |\n",
+        )
         self.assertEqual(plan.buscar(self.proyecto, "T-2").celdas[1], "x")
 
     def test_ignora_bloques_de_codigo(self):
-        texto = ("## Tareas\n```markdown\n# comentario\n| ID | Tarea |\n|---|---|\n| T-7 | ejemplo |\n```\n"
-                 "| ID | Tarea |\n|---|---|\n| T-8 | real |\n")
+        texto = (
+            "## Tareas\n```markdown\n# comentario\n| ID | Tarea |\n|---|---|\n| T-7 | ejemplo |\n```\n"
+            "| ID | Tarea |\n|---|---|\n| T-8 | real |\n"
+        )
         self.escribir(plan.PLAN, texto)
         with self.assertRaisesRegex(plan.ErrorPlan, "T-7 no está"):
             plan.buscar(self.proyecto, "T-7")
@@ -195,7 +200,10 @@ class PruebasSeccion(Base):
         self.assertIsNone(plan.seccion(self.proyecto, "T.1"))
 
     def test_bloque_de_codigo_no_corta_la_seccion(self):
-        self.escribir(plan.TAREAS, "### T-1: algo\nPasos:\n```bash\n# instalar\n~~~\n### T-2 falso\n```\nFin de T-1.\n### T-2: otra\n")
+        self.escribir(
+            plan.TAREAS,
+            "### T-1: algo\nPasos:\n```bash\n# instalar\n~~~\n### T-2 falso\n```\nFin de T-1.\n### T-2: otra\n",
+        )
         texto = plan.seccion(self.proyecto, "T-1")
         self.assertIn("Fin de T-1.", texto)
         self.assertNotIn("### T-2: otra", texto)
@@ -215,7 +223,9 @@ class PruebasSeccion(Base):
 class PruebasCambiarEstado(Base):
     def test_cambia_solo_la_celda(self):
         self.assertEqual(plan.cambiar_estado(self.proyecto, "T-1", " En curso "), ("Pendiente", "En curso"))
-        esperado = PLAN.replace("| T-1 | Primera | F-1 | R-01 | Pendiente |", "| T-1 | Primera | F-1 | R-01 | En curso |")
+        esperado = PLAN.replace(
+            "| T-1 | Primera | F-1 | R-01 | Pendiente |", "| T-1 | Primera | F-1 | R-01 | En curso |"
+        )
         self.assertEqual(self.leer(), esperado)
 
     def test_fila_con_barra_escapada(self):
@@ -260,9 +270,8 @@ class PruebasCambiarEstado(Base):
         self.assertEqual(self.leer(plan.TAREAS), antes)
 
     def test_error_al_escribir_no_deja_temporales(self):
-        with mock.patch("plan.os.replace", side_effect=OSError("disco lleno")):
-            with self.assertRaises(OSError):
-                plan.cambiar_estado(self.proyecto, "T-1", "En curso")
+        with mock.patch("plan.os.replace", side_effect=OSError("disco lleno")), self.assertRaises(OSError):
+            plan.cambiar_estado(self.proyecto, "T-1", "En curso")
         self.assertEqual(os.listdir(os.path.join(self.proyecto, "Docs")), ["plan.md"])
         self.assertEqual(self.leer(), PLAN)
 
@@ -270,8 +279,11 @@ class PruebasCambiarEstado(Base):
 class PruebasCLI(Base):
     def correr(self, *args):
         salida, errores = io.StringIO(), io.StringIO()
-        with redirect_stdout(salida), redirect_stderr(errores), \
-                mock.patch("arnes.raiz_marketplace", side_effect=AssertionError("no debe consultar el marketplace")):
+        with (
+            redirect_stdout(salida),
+            redirect_stderr(errores),
+            mock.patch("arnes.raiz_marketplace", side_effect=AssertionError("no debe consultar el marketplace")),
+        ):
             codigo = arnes.main(["--proyecto", self.proyecto, "tarea", *args])
         return codigo, salida.getvalue(), errores.getvalue()
 

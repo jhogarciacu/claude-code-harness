@@ -48,22 +48,79 @@ _CONTROL = set(";&|()\n")
 # Programas que solo muestran o buscan texto: sus argumentos no se ejecutan.
 # (sed, awk, less y man NO están: pueden ejecutar comandos.)
 _SOLO_TEXTO = {
-    "echo", "printf", "grep", "egrep", "fgrep", "rg", "ag", "gh", "more",
-    "head", "tail", "which", "type", "whereis", "ls", "wc", "diff",
+    "echo",
+    "printf",
+    "grep",
+    "egrep",
+    "fgrep",
+    "rg",
+    "ag",
+    "gh",
+    "more",
+    "head",
+    "tail",
+    "which",
+    "type",
+    "whereis",
+    "ls",
+    "wc",
+    "diff",
 }
 # git solo cuenta como texto con estos subcomandos y sin `-c` (bisect run,
 # rebase -x, submodule foreach y los alias sí ejecutan).
 _GIT_SEGUROS = {
-    "commit", "log", "tag", "show", "status", "diff", "add", "push", "pull", "fetch", "switch",
-    "checkout", "branch", "merge", "stash", "notes", "blame", "grep", "restore", "rm", "mv",
-    "init", "clone", "remote", "config", "reset", "revert", "cherry-pick", "am", "apply",
+    "commit",
+    "log",
+    "tag",
+    "show",
+    "status",
+    "diff",
+    "add",
+    "push",
+    "pull",
+    "fetch",
+    "switch",
+    "checkout",
+    "branch",
+    "merge",
+    "stash",
+    "notes",
+    "blame",
+    "grep",
+    "restore",
+    "rm",
+    "mv",
+    "init",
+    "clone",
+    "remote",
+    "config",
+    "reset",
+    "revert",
+    "cherry-pick",
+    "am",
+    "apply",
 }
 # Programas que ejecutan el texto que reciben como argumento.
 # git llega aquí solo con subcomandos que ejecutan (bisect run, rebase -x, submodule
 # foreach, alias con -c). sed `e` y awk `system()` quedan en ASK a propósito: si
 # ejecutaran, un `sed -i 's/make fuses/.../' doc.md` quedaría bloqueado.
-_EJECUTORES = {"sh", "bash", "zsh", "dash", "ksh", "fish", "busybox", "ssh", "eval", "su",
-               "runuser", "watch", "script", "parallel", "git"}
+_EJECUTORES = {
+    "sh",
+    "bash",
+    "zsh",
+    "dash",
+    "ksh",
+    "fish",
+    "busybox",
+    "ssh",
+    "eval",
+    "su",
+    "runuser",
+    "watch",
+    "script",
+    "parallel",
+    "git",
+}
 _SHELL_EN_LINEA = re.compile(r"(^|[\s;&|(/])(ba|z|da|k)?sh\b|\bssh\b|\bfish\b")
 _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 
@@ -180,8 +237,16 @@ def _esptool(args):
 
 
 _IDF_PEDIR = {
-    "flash", "app-flash", "bootloader-flash", "partition-table-flash", "encrypted-flash",
-    "encrypted-app-flash", "erase-flash", "erase-otadata", "dfu-flash", "write-otadata",
+    "flash",
+    "app-flash",
+    "bootloader-flash",
+    "partition-table-flash",
+    "encrypted-flash",
+    "encrypted-app-flash",
+    "erase-flash",
+    "erase-otadata",
+    "dfu-flash",
+    "write-otadata",
 }
 
 
@@ -243,8 +308,21 @@ def _avrdude(args):
 
 
 _STM32_NEGAR = {"-lockrdp1", "-lockrdp2", "-ssp", "-sfi", "-sfix", "-smi", "-sfu"}
-_STM32_PEDIR = {"-w", "-w8", "-w16", "-w32", "-w64", "--write", "-d", "--download", "-e", "--erase",
-                "-rdu", "-setdefaultob", "-hardrst"}
+_STM32_PEDIR = {
+    "-w",
+    "-w8",
+    "-w16",
+    "-w32",
+    "-w64",
+    "--write",
+    "-d",
+    "--download",
+    "-e",
+    "--erase",
+    "-rdu",
+    "-setdefaultob",
+    "-hardrst",
+}
 
 
 def _stm32_programmer(args):
@@ -313,8 +391,19 @@ def _subcomando(nombre, pedir: set[str], negar: set[str] = frozenset()):
 def _nrfjprog(args):
     if _hay(args, "--rbp"):
         return DENY, "nrfjprog `--rbp` activa la protección de lectura"
-    if _hay(args, "--program", "--eraseall", "--erasepage", "--eraseuicr", "--recover", "--memwr",
-            "--sectorerase", "--chiperase", "--qspieraseall", "--sectoranduicrerase"):
+    if _hay(
+        args,
+        "--program",
+        "--eraseall",
+        "--erasepage",
+        "--eraseuicr",
+        "--recover",
+        "--memwr",
+        "--sectorerase",
+        "--chiperase",
+        "--qspieraseall",
+        "--sectoranduicrerase",
+    ):
         return ASK, "nrfjprog graba o borra el dispositivo"
     return _NADA
 
@@ -445,7 +534,9 @@ def _siempre_pedir(nombre):
 
 
 # `lock` suelto solo pide confirmación: también es un objetivo común en Python (pip-compile, poetry).
-_OBJETIVOS_NEGAR = re.compile(r"^((burn|write|set|program)[-_]?)?(e?fuses?|lockbits)$|^(burn|write|set|program)[-_]?lock$")
+_OBJETIVOS_NEGAR = re.compile(
+    r"^((burn|write|set|program)[-_]?)?(e?fuses?|lockbits)$|^(burn|write|set|program)[-_]?lock$"
+)
 _OBJETIVOS_PEDIR = re.compile(r"^(flash|upload|program|erase|lock)([-_].*)?$")
 
 
@@ -530,8 +621,14 @@ REGLAS = {
     "pymcuprog": _pymcuprog,
     "blhost": _subcomando(
         "blhost",
-        {"write-memory", "flash-erase-all", "flash-erase-region", "flash-erase-all-unsecure",
-         "receive-sb-file", "fill-memory"},
+        {
+            "write-memory",
+            "flash-erase-all",
+            "flash-erase-region",
+            "flash-erase-all-unsecure",
+            "receive-sb-file",
+            "fill-memory",
+        },
         {"efuse-program-once", "flash-program-once", "fuse-program"},
     ),
     "commander": _commander,

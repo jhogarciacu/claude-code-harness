@@ -16,17 +16,41 @@ SCRIPT = os.path.join(os.path.dirname(__file__), "proteger_kicad.py")
 
 class PruebasRuta(unittest.TestCase):
     def test_piden_confirmacion(self):
-        for ruta in ["placa.kicad_sch", "/p/hw/placa.kicad_pcb", "/p/lib/mio.kicad_sym",
-                     "/p/lib/mio.pretty/QFN-32.kicad_mod", "/p/placa.kicad_pro", "/p/PLACA.KICAD_PCB",
-                     "/p/fab/placa-F_Cu.gbr", "/p/fab/placa-job.gbrjob", "/p/fab/placa.drl", "/p/fab/placa.GTL",
-                     "/p/fab/placa.gko", "/p/fab/placa.g4", "/p/fab/placa.GM12", "/p/fab/placa-top.pos", "/p/placa-backups/placa-2026-11-26_120000.zip"]:
+        for ruta in [
+            "placa.kicad_sch",
+            "/p/hw/placa.kicad_pcb",
+            "/p/lib/mio.kicad_sym",
+            "/p/lib/mio.pretty/QFN-32.kicad_mod",
+            "/p/placa.kicad_pro",
+            "/p/PLACA.KICAD_PCB",
+            "/p/fab/placa-F_Cu.gbr",
+            "/p/fab/placa-job.gbrjob",
+            "/p/fab/placa.drl",
+            "/p/fab/placa.GTL",
+            "/p/fab/placa.gko",
+            "/p/fab/placa.g4",
+            "/p/fab/placa.GM12",
+            "/p/fab/placa-top.pos",
+            "/p/placa-backups/placa-2026-11-26_120000.zip",
+        ]:
             with self.subTest(ruta=ruta):
                 self.assertIsNotNone(motivo(ruta))
 
     def test_no_piden_confirmacion(self):
-        for ruta in ["/p/placa.kicad_dru", "/p/fp-lib-table", "/p/sym-lib-table", "/p/Docs/bom.md",
-                     "/p/bom.csv", "/p/erc.json", "/p/main/kicad_sch.c", "/p/placa.kicad_sch.md",
-                     "/p/backups/notas.md", "/p/scripts/exportar.py", "/p/fab/placa.gx", "/p/fab/placa.g"]:
+        for ruta in [
+            "/p/placa.kicad_dru",
+            "/p/fp-lib-table",
+            "/p/sym-lib-table",
+            "/p/Docs/bom.md",
+            "/p/bom.csv",
+            "/p/erc.json",
+            "/p/main/kicad_sch.c",
+            "/p/placa.kicad_sch.md",
+            "/p/backups/notas.md",
+            "/p/scripts/exportar.py",
+            "/p/fab/placa.gx",
+            "/p/fab/placa.g",
+        ]:
             with self.subTest(ruta=ruta):
                 self.assertIsNone(motivo(ruta))
 
@@ -69,16 +93,24 @@ class PruebasEntrada(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             proyecto = os.path.join(tmp, "x-backups")
             os.makedirs(proyecto)
-            entrada = json.dumps({"tool_name": "Edit", "cwd": proyecto,
-                                  "tool_input": {"file_path": os.path.join(proyecto, "main.c")}})
+            entrada = json.dumps(
+                {"tool_name": "Edit", "cwd": proyecto, "tool_input": {"file_path": os.path.join(proyecto, "main.c")}}
+            )
             entorno = {k: v for k, v in os.environ.items() if k != "CLAUDE_PROJECT_DIR"}
-            r = subprocess.run([sys.executable, SCRIPT], input=entrada, capture_output=True, text=True,
-                               timeout=10, env=entorno)
+            r = subprocess.run(
+                [sys.executable, SCRIPT], input=entrada, capture_output=True, text=True, timeout=10, env=entorno
+            )
             self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)
 
     def test_salida_ask(self):
-        r = self.correr(json.dumps({"tool_name": "Edit", "tool_input": {"file_path": "/p/placa.kicad_sch",
-                                                                        "old_string": "a", "new_string": "b"}}))
+        r = self.correr(
+            json.dumps(
+                {
+                    "tool_name": "Edit",
+                    "tool_input": {"file_path": "/p/placa.kicad_sch", "old_string": "a", "new_string": "b"},
+                }
+            )
+        )
         self.assertEqual(r.returncode, 0, r.stderr)
         salida = json.loads(r.stdout)["hookSpecificOutput"]
         self.assertEqual(salida["hookEventName"], "PreToolUse")
@@ -87,10 +119,15 @@ class PruebasEntrada(unittest.TestCase):
         self.assertIn("placa.kicad_sch", salida["permissionDecisionReason"])
 
     def test_sin_salida_y_entradas_invalidas(self):
-        for entrada in ['{"tool_name": "Edit", "tool_input": {"file_path": "/p/placa.kicad_dru"}}',
-                        "no es json", "[1]", "null", "",
-                        '{"tool_name": ["Edit"], "tool_input": {}}',
-                        '{"tool_name": "Edit", "tool_input": {"file_path": "/p/a\\u0000.kicad_pcb"}}']:
+        for entrada in [
+            '{"tool_name": "Edit", "tool_input": {"file_path": "/p/placa.kicad_dru"}}',
+            "no es json",
+            "[1]",
+            "null",
+            "",
+            '{"tool_name": ["Edit"], "tool_input": {}}',
+            '{"tool_name": "Edit", "tool_input": {"file_path": "/p/a\\u0000.kicad_pcb"}}',
+        ]:
             with self.subTest(entrada=entrada):
                 r = self.correr(entrada)
                 self.assertEqual((r.returncode, r.stdout), (0, ""), r.stderr)

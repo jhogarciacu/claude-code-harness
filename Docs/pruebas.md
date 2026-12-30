@@ -7,6 +7,7 @@
 | Nivel | Qué cubre | Comando | Cuándo se corre |
 |---|---|---|---|
 | Unitarias | Lógica de hooks y scripts (`unittest`, biblioteca estándar) | `./pruebas.sh` (descubre todo `test_*.py` en `herramientas/` y `plugins/`) | En cada cambio |
+| Lint y formato | Python del repo, con `ruff` 0.17.8 y las reglas de `ruff.toml` | Dentro de `./pruebas.sh`, con `uvx`. **Sin `uvx` sale en rojo**, no se salta. La primera vez necesita red | En cada cambio |
 | Estructura | Marketplace, manifiestos, hooks, copias de `anunciar.py` | `python3 herramientas/validar.py` (dentro de `./pruebas.sh`), `claude plugin validate .` y `claude plugin validate plugins/<plugin>` | En cada cambio de plugin |
 | Integración | Scripts con herramientas reales: `kicad-cli` 10 sobre copias de los demos de KiCad | Dentro de `./pruebas.sh` (`plugins/hardware/skills/fabricar`). **Sin `kicad-cli` 10 o sin los demos de KiCad, estas pruebas se saltan y `./pruebas.sh` igual sale en verde:** el informe tiene que decir si corrieron | En cada cambio de la capa `hardware` |
 | Sesión real | Claude Code cargando el arnés: anuncio de capas, hooks que piden confirmación, skills, agentes | `claude -p "…"` en carpetas de prueba del scratchpad, nunca en proyectos reales | Antes de cerrar cada tarea que toque comportamiento |
@@ -36,7 +37,7 @@
 | R-09 | — (revisión de imports por el revisor) | — | Parcial |
 | R-10 | `claude -p` por tarea; VSCode por el responsable | Sesión real, aceptación | Parcial |
 | R-11 | Revisor | — | Pasa por revisión |
-| R-12 | `herramientas/test_validar.py`, `herramientas/validar.py`; `herramientas/test_pruebas_sh.py` (`pruebas.sh` en un repo falso: verde sale con 0, una carpeta rota no detiene las demás y se listan, sin pruebas sale con 1) | Unitarias, estructura | Pasa |
+| R-12 | `herramientas/test_validar.py`, `herramientas/validar.py`; `herramientas/test_pruebas_sh.py` (`pruebas.sh` en un repo falso: verde sale con 0, una carpeta rota no detiene las demás y se listan, sin pruebas sale con 1; desde S1-03, lint o formato en rojo, o sin `uvx`, sale con 1) | Unitarias, estructura | Pasa |
 | R-13 | Capa `software` (A-06): `plugins/software/hooks/test_proteger_software.py` (`PruebasEvaluar`, `PruebasSQL`, `PruebasSQLDetalle`, `PruebasArchivosSQL`, `PruebasArchivosSQLDetalle`, `PruebasSoloTexto`, `PruebasSimulacro`, `PruebasHeredocs`, `PruebasAnidados`, `PruebasMain`, y las regresiones `PruebasHallazgos` y `PruebasRevisor`), con mutación (36 mutaciones, 35 atrapadas; la que sobrevive es el límite de profundidad, equivalente); `claude -p` con `terraform apply`. Capas `ia` y `sistema`: sin pruebas todavía | Unitarias y `claude -p` | Parcial: pasa la capa `software` (53 pruebas); faltan `ia` (A-07), `sistema` (A-08) y confirmar las reglas en un proyecto real |
 | R-14 | `claude -p` desde el scratchpad con la `version` del núcleo cambiada solo en el worktree de desarrollo: debe anunciar la de `main` (S1-01) | `claude -p` | Parcial: falta el segundo equipo |
 
@@ -48,7 +49,6 @@
 | R-05, R-10 | El selector de preguntas (AskUserQuestion) solo existe en una sesión interactiva | Usar el comando en VSCode con los pasos de la tarea | Responsable |
 | R-09 | No hay equipo ARM64 en el banco | Correr `./pruebas.sh` en un equipo ARM64 (por ejemplo, una Raspberry Pi) | Responsable |
 | R-14 | Necesita un segundo computador | Instalar siguiendo el README | Responsable |
-| — | Lint y formato: no hay herramienta instalada | Propuesta "Lint y formato de Python" | — |
 
 ## Sesiones de prueba de `/hardware:revisar`
 Se repiten cuando cambian sus instrucciones. Cada una, en una copia de un demo de KiCad dentro del scratchpad, con git iniciado y un commit, y con `claude -p --plugin-dir plugins/hardware --allowedTools 'Bash' 'Skill' 'Read' 'Write' 'Edit' 'Grep' 'Glob' -- '<petición>'`.

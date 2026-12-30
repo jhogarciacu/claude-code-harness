@@ -50,8 +50,30 @@ _MAX_SQL = 2 * 1024 * 1024  # bytes que se leen de un .sql
 
 # Programas que solo muestran, buscan o escriben texto: lo que reciben no se ejecuta.
 _SOLO_TEXTO = {
-    "echo", "printf", "grep", "egrep", "fgrep", "rg", "ag", "head", "tail", "more", "less", "ls", "wc",
-    "diff", "which", "type", "whereis", "cat", "tee", "sed", "git", "gh", "man", "truncate",
+    "echo",
+    "printf",
+    "grep",
+    "egrep",
+    "fgrep",
+    "rg",
+    "ag",
+    "head",
+    "tail",
+    "more",
+    "less",
+    "ls",
+    "wc",
+    "diff",
+    "which",
+    "type",
+    "whereis",
+    "cat",
+    "tee",
+    "sed",
+    "git",
+    "gh",
+    "man",
+    "truncate",
 }
 # De los de solo texto, los que emiten lo que reciben: por tubería, eso le llega a un cliente.
 _EMITEN = {"echo", "printf", "cat"}
@@ -61,8 +83,22 @@ _HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 # Clientes de base de datos: los .sql que reciben se leen.
 _CLIENTES_SQL = {
     "prisma",
-    "psql", "mysql", "mariadb", "sqlite3", "sqlcmd", "clickhouse-client", "clickhouse", "duckdb",
-    "cockroach", "mongosh", "mongo", "redis-cli", "usql", "pgcli", "mycli", "litecli",
+    "psql",
+    "mysql",
+    "mariadb",
+    "sqlite3",
+    "sqlcmd",
+    "clickhouse-client",
+    "clickhouse",
+    "duckdb",
+    "cockroach",
+    "mongosh",
+    "mongo",
+    "redis-cli",
+    "usql",
+    "pgcli",
+    "mycli",
+    "litecli",
 }
 
 
@@ -141,16 +177,25 @@ def _separar_heredocs(comando: str) -> tuple[str, list[str], list[str], list[str
 # SQL destructivo
 
 _SQL_SIEMPRE = [
-    (re.compile(r"\bDROP\s+(TABLE|DATABASE|SCHEMA|VIEW|MATERIALIZED\s+VIEW|INDEX|COLUMN|CONSTRAINT|SEQUENCE|"
-                r"TYPE|FUNCTION|PROCEDURE|TRIGGER|USER|ROLE|OWNED|EXTENSION|COLLECTION|KEYSPACE)\b", re.I),
-     "`DROP` borra objetos de la base de datos con sus datos"),
+    (
+        re.compile(
+            r"\bDROP\s+(TABLE|DATABASE|SCHEMA|VIEW|MATERIALIZED\s+VIEW|INDEX|COLUMN|CONSTRAINT|SEQUENCE|"
+            r"TYPE|FUNCTION|PROCEDURE|TRIGGER|USER|ROLE|OWNED|EXTENSION|COLLECTION|KEYSPACE)\b",
+            re.I,
+        ),
+        "`DROP` borra objetos de la base de datos con sus datos",
+    ),
     (re.compile(r"\bTRUNCATE\s+(TABLE\s+)?[A-Za-z_\"`\[]", re.I), "`TRUNCATE` borra todas las filas de una tabla"),
     (re.compile(r"\bFLUSH(ALL|DB)\b", re.I), "`FLUSHALL`/`FLUSHDB` borra los datos de Redis"),
     (re.compile(r"\bALTER\s+TABLE\b[^;]*\bDROP\b", re.I), "`ALTER TABLE … DROP` borra columnas o restricciones"),
-    (re.compile(r"\bEXPLAIN\b[^;]*\bANALY[SZ]E\b[^;]*\b(DELETE|UPDATE|INSERT|MERGE)\b", re.I),
-     "`EXPLAIN ANALYZE` ejecuta de verdad la sentencia que mide (usa `BEGIN; … ROLLBACK;`)"),
-    (re.compile(r"\.dropDatabase\s*\(|\.drop\s*\(\s*\)|\.(deleteMany|remove)\s*\(\s*\{\s*\}\s*\)"),
-     "borra una base, una colección o todos sus documentos en MongoDB"),
+    (
+        re.compile(r"\bEXPLAIN\b[^;]*\bANALY[SZ]E\b[^;]*\b(DELETE|UPDATE|INSERT|MERGE)\b", re.I),
+        "`EXPLAIN ANALYZE` ejecuta de verdad la sentencia que mide (usa `BEGIN; … ROLLBACK;`)",
+    ),
+    (
+        re.compile(r"\.dropDatabase\s*\(|\.drop\s*\(\s*\)|\.(deleteMany|remove)\s*\(\s*\{\s*\}\s*\)"),
+        "borra una base, una colección o todos sus documentos en MongoDB",
+    ),
 ]
 _DELETE = re.compile(r"\bDELETE\s+([\w.`\"]+(\s*,\s*[\w.`\"]+)*\s+)?FROM\b", re.I)  # también `DELETE t FROM t JOIN u`
 _UPDATE = re.compile(r"\bUPDATE\s+[\w.\"`\[][^;]*?\bSET\b", re.I)  # también `UPDATE t JOIN u … SET`
@@ -246,6 +291,7 @@ def _django(args):
 
 def _par(nombre: str, *pares: tuple[str, str], que: str = None):
     """Regla que pregunta si aparecen dos palabras seguidas (`migrate deploy`)."""
+
     def regla(args):
         par = _seguidas(args, *pares)
         return f"{nombre} `{' '.join(par)}` {que or _MIGRA}" if par else None
@@ -262,13 +308,16 @@ def _rails(args):
 
 
 def _artisan(args):
-    hallada = next((a for a in args if (a.startswith("migrate") and a != "migrate:status")
-                    or a in {"db:wipe", "db:seed"}), None)
+    hallada = next(
+        (a for a in args if (a.startswith("migrate") and a != "migrate:status") or a in {"db:wipe", "db:seed"}), None
+    )
     return f"artisan `{hallada}` {_MIGRA}" if hallada else None
 
 
-_MIGRA_DOS_PUNTOS = re.compile(r"^(migrate:(latest|up|down|rollback|run|undo|reset)|db:(migrate|drop|seed)(:undo(:all)?)?|"
-                               r"migration:(run|revert)|schema:(drop|sync)|seed:run)$")
+_MIGRA_DOS_PUNTOS = re.compile(
+    r"^(migrate:(latest|up|down|rollback|run|undo|reset)|db:(migrate|drop|seed)(:undo(:all)?)?|"
+    r"migration:(run|revert)|schema:(drop|sync)|seed:run)$"
+)
 
 
 def _migra_dos_puntos(nombre):
@@ -281,8 +330,9 @@ def _migra_dos_puntos(nombre):
 
 def _migrate_cli(args):
     # golang-migrate: la acción va como palabra suelta (`migrate -path db -database $DB up`).
-    hallada = next((a for a in args if a.lower() in {"up", "down", "drop", "force", "goto", "run", "revert", "redo"}),
-                   None)
+    hallada = next(
+        (a for a in args if a.lower() in {"up", "down", "drop", "force", "goto", "run", "revert", "redo"}), None
+    )
     return f"`migrate {hallada}` {_MIGRA}" if hallada else None
 
 
@@ -298,8 +348,11 @@ def _mysqladmin(args):
 
 
 def _kubectl(nombre):
-    cambia = _alguna(nombre, {"apply", "delete", "create", "replace", "patch", "scale", "drain", "edit", "set",
-                              "cordon", "taint"}, _DESPLIEGA)
+    cambia = _alguna(
+        nombre,
+        {"apply", "delete", "create", "replace", "patch", "scale", "drain", "edit", "set", "cordon", "taint"},
+        _DESPLIEGA,
+    )
 
     def regla(args):
         par = _seguidas(args, ("rollout", "restart"), ("rollout", "undo"), ("rollout", "pause"), ("rollout", "resume"))
@@ -354,8 +407,11 @@ def _ansible(args):
 
 
 def _aws(args):
-    if _simulacro(args) or "--dryrun" in args or any(a.startswith(("list-", "get-", "describe-", "batch-get-"))
-                                                       for a in args):
+    if (
+        _simulacro(args)
+        or "--dryrun" in args
+        or any(a.startswith(("list-", "get-", "describe-", "batch-get-")) for a in args)
+    ):
         return None
     for a in args:
         b = a.lower()
@@ -387,8 +443,14 @@ def _netlify(args):
 
 
 def _heroku(args):
-    hallada = next((a for a in args if a in {"releases:rollback", "pg:reset", "apps:destroy", "apps:delete",
-                                             "container:release", "pg:push"}), None)
+    hallada = next(
+        (
+            a
+            for a in args
+            if a in {"releases:rollback", "pg:reset", "apps:destroy", "apps:delete", "container:release", "pg:push"}
+        ),
+        None,
+    )
     return f"heroku `{hallada}` {_DESPLIEGA}" if hallada else None
 
 
@@ -433,8 +495,7 @@ def _script_riesgoso(nombre: str) -> bool:
 
 def _objetivo(nombre):
     def regla(args):
-        hallado = next((a for a in args if not a.startswith("-") and "=" not in a and _script_riesgoso(a)),
-                       None)
+        hallado = next((a for a in args if not a.startswith("-") and "=" not in a and _script_riesgoso(a)), None)
         if hallado and not _simulacro(args) and not set(args) & {"-n", "--just-print", "--recon", "--dry-run"}:
             return f"{nombre} `{hallado}` parece migrar, desplegar o publicar; no se ve qué hace por dentro"
         return None
@@ -446,17 +507,21 @@ REGLAS = {
     # SQL fuera de un cliente
     "dropdb": lambda args: "`dropdb` borra una base de datos de PostgreSQL" if _palabras(args) else None,
     "mysqladmin": _mysqladmin,
-    "pg_restore": lambda args: "`pg_restore --clean` borra los objetos antes de restaurarlos" if _hay_opcion(
-        args, "--clean", "-c") else None,
-    "mongorestore": lambda args: "`mongorestore --drop` borra las colecciones antes de restaurarlas" if "--drop" in args
-    else None,
+    "pg_restore": lambda args: (
+        "`pg_restore --clean` borra los objetos antes de restaurarlos" if _hay_opcion(args, "--clean", "-c") else None
+    ),
+    "mongorestore": lambda args: (
+        "`mongorestore --drop` borra las colecciones antes de restaurarlas" if "--drop" in args else None
+    ),
     # migraciones
-    "alembic": lambda args: None if "--sql" in args else _alguna("alembic", {"upgrade", "downgrade", "stamp"},
-                                                                  _MIGRA)(args),
+    "alembic": lambda args: (
+        None if "--sql" in args else _alguna("alembic", {"upgrade", "downgrade", "stamp"}, _MIGRA)(args)
+    ),
     "manage": _django,
     "django-admin": _django,
-    "prisma": _par("prisma", ("migrate", "deploy"), ("migrate", "reset"), ("migrate", "dev"), ("db", "push"),
-                   ("db", "execute")),
+    "prisma": _par(
+        "prisma", ("migrate", "deploy"), ("migrate", "reset"), ("migrate", "dev"), ("db", "push"), ("db", "execute")
+    ),
     "rails": _rails,
     "rake": _rails,
     "artisan": _artisan,
@@ -468,16 +533,22 @@ REGLAS = {
     "typeorm-ts-node-esm": _migra_dos_puntos("typeorm"),
     "migrate": _migrate_cli,
     "sqlx": _par("sqlx", ("migrate", "run"), ("migrate", "revert"), ("database", "drop"), ("database", "reset")),
-    "diesel": _par("diesel", ("migration", "run"), ("migration", "redo"), ("migration", "revert"),
-                   ("database", "reset")),
+    "diesel": _par(
+        "diesel", ("migration", "run"), ("migration", "redo"), ("migration", "revert"), ("database", "reset")
+    ),
     "goose": _alguna("goose", {"up", "up-by-one", "up-to", "down", "down-to", "redo", "reset"}, _MIGRA),
     "dbmate": _alguna("dbmate", {"up", "migrate", "down", "rollback", "drop"}, _MIGRA),
     "flyway": _alguna("flyway", {"migrate", "clean", "undo", "repair", "baseline"}, _MIGRA),
-    "liquibase": _alguna("liquibase", {"update", "rollback", "drop-all", "dropall", "update-count",
-                                       "rollback-count", "rollback-to-date"}, _MIGRA),
+    "liquibase": _alguna(
+        "liquibase",
+        {"update", "rollback", "drop-all", "dropall", "update-count", "rollback-count", "rollback-to-date"},
+        _MIGRA,
+    ),
     "atlas": _atlas,
-    "supabase": lambda args: (_par("supabase", ("db", "push"), ("db", "reset"))(args)
-                              or _par("supabase", ("functions", "deploy"), que=_DESPLIEGA)(args)),
+    "supabase": lambda args: (
+        _par("supabase", ("db", "push"), ("db", "reset"))(args)
+        or _par("supabase", ("functions", "deploy"), que=_DESPLIEGA)(args)
+    ),
     # despliegue e infraestructura
     "terraform": _terraform,
     "tofu": _terraform,
@@ -486,8 +557,11 @@ REGLAS = {
     "cdk": _alguna("cdk", {"deploy", "destroy"}, _DESPLIEGA),
     "kubectl": _kubectl("kubectl"),
     "oc": _kubectl("oc"),
-    "helm": lambda args: None if "diff" in args or "template" in args else _alguna(
-        "helm", {"install", "upgrade", "uninstall", "delete", "rollback"}, _DESPLIEGA)(args),
+    "helm": lambda args: (
+        None
+        if "diff" in args or "template" in args
+        else _alguna("helm", {"install", "upgrade", "uninstall", "delete", "rollback"}, _DESPLIEGA)(args)
+    ),
     "docker": _docker,
     "podman": _docker,
     "docker-compose": _docker_compose,
@@ -495,13 +569,13 @@ REGLAS = {
     "gcloud": _alguna("gcloud", {"deploy", "delete"}, _DESPLIEGA),
     "aws": _aws,
     "az": _az,
-    "firebase": _alguna("firebase", {"deploy", "hosting:disable", "firestore:delete", "database:remove"},
-                        _DESPLIEGA),
+    "firebase": _alguna("firebase", {"deploy", "hosting:disable", "firestore:delete", "database:remove"}, _DESPLIEGA),
     "vercel": _vercel,
     "netlify": _netlify,
     "fly": lambda args: None if "show" in args else _alguna("fly", {"deploy", "destroy", "scale"}, _DESPLIEGA)(args),
-    "flyctl": lambda args: None if "show" in args else _alguna("flyctl", {"deploy", "destroy", "scale"},
-                                                               _DESPLIEGA)(args),
+    "flyctl": lambda args: (
+        None if "show" in args else _alguna("flyctl", {"deploy", "destroy", "scale"}, _DESPLIEGA)(args)
+    ),
     "wrangler": _alguna("wrangler", {"deploy", "publish", "delete", "rollback"}, _DESPLIEGA),
     "railway": _alguna("railway", {"up", "down", "redeploy"}, _DESPLIEGA),
     "serverless": _alguna("serverless", {"deploy", "remove"}, _DESPLIEGA),
@@ -556,7 +630,7 @@ def _analizar(comando: str, cwd: str | None, motivos: list[str], textos_sql: lis
             textos_sql.append(_archivos_sql(segmento, cwd))
         for i, programa in enumerate(programas):
             regla = REGLAS.get(programa)
-            args = segmento[i + 1:]
+            args = segmento[i + 1 :]
             if regla and not _AYUDA & set(args):
                 motivo = regla(args)
                 if motivo:
@@ -593,7 +667,8 @@ def main() -> int:
                     "hookEventName": "PreToolUse",
                     "permissionDecision": "ask",
                     "permissionDecisionReason": "El arnés (capa software) pide confirmación: "
-                    + "; ".join(motivos[:3]) + ". Confirma contra qué base o entorno se ejecuta.",
+                    + "; ".join(motivos[:3])
+                    + ". Confirma contra qué base o entorno se ejecuta.",
                 }
             }
             print(json.dumps(salida, ensure_ascii=False))

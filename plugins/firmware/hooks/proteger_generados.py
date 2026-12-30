@@ -78,8 +78,8 @@ def esqueleto(texto: str) -> str:
         inicio = marcas[i]
         fin = marcas[i + 1] if i + 1 < len(marcas) else None
         if inicio.group(1) == "BEGIN" and fin is not None and fin.group(1) == "END":
-            partes.append(texto[posicion:inicio.end()])
-            partes.append(texto[fin.start():fin.end()])
+            partes.append(texto[posicion : inicio.end()])
+            partes.append(texto[fin.start() : fin.end()])
             posicion = fin.end()
             i += 2
         else:

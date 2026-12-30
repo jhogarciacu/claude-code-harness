@@ -22,10 +22,15 @@ def escribir(raiz, relativa, contenido):
 
 
 def repo_minimo(raiz, plugins=("arnes",), extra_manifiesto=None):
-    escribir(raiz, ".claude-plugin/marketplace.json", {
-        "name": "m", "owner": {"name": "x"},
-        "plugins": [{"name": p, "source": f"./plugins/{p}"} for p in plugins],
-    })
+    escribir(
+        raiz,
+        ".claude-plugin/marketplace.json",
+        {
+            "name": "m",
+            "owner": {"name": "x"},
+            "plugins": [{"name": p, "source": f"./plugins/{p}"} for p in plugins],
+        },
+    )
     for p in plugins:
         manifiesto = {"name": p, "version": "0.1.0", **(extra_manifiesto or {}).get(p, {})}
         escribir(raiz, f"plugins/{p}/.claude-plugin/plugin.json", manifiesto)
@@ -51,13 +56,19 @@ class PruebasValidar(unittest.TestCase):
     def test_source_con_puntos_o_absoluto(self):
         for source in ["../fuera", "/abs/ruta", "plugins/x", "./a/../b"]:
             with self.subTest(source=source):
-                escribir(self.raiz, ".claude-plugin/marketplace.json",
-                         {"name": "m", "owner": {}, "plugins": [{"name": "x", "source": source}]})
+                escribir(
+                    self.raiz,
+                    ".claude-plugin/marketplace.json",
+                    {"name": "m", "owner": {}, "plugins": [{"name": "x", "source": source}]},
+                )
                 self.assertTrue(any("ruta de este repo" in e for e in validar(self.raiz)))
 
     def test_carpeta_inexistente(self):
-        escribir(self.raiz, ".claude-plugin/marketplace.json",
-                 {"name": "m", "owner": {}, "plugins": [{"name": "x", "source": "./plugins/x"}]})
+        escribir(
+            self.raiz,
+            ".claude-plugin/marketplace.json",
+            {"name": "m", "owner": {}, "plugins": [{"name": "x", "source": "./plugins/x"}]},
+        )
         self.assertTrue(any("no existe" in e for e in validar(self.raiz)))
 
     def test_nombre_distinto(self):
@@ -83,8 +94,17 @@ class PruebasValidar(unittest.TestCase):
 
     def test_hook_con_archivo_inexistente(self):
         repo_minimo(self.raiz)
-        escribir(self.raiz, "plugins/arnes/hooks/hooks.json", {"hooks": {"SessionStart": [{"hooks": [
-            {"type": "command", "command": 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/falta.py"'}]}]}})
+        escribir(
+            self.raiz,
+            "plugins/arnes/hooks/hooks.json",
+            {
+                "hooks": {
+                    "SessionStart": [
+                        {"hooks": [{"type": "command", "command": 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/falta.py"'}]}
+                    ]
+                }
+            },
+        )
         self.assertTrue(any("falta.py" in e for e in validar(self.raiz)))
 
     def test_hooks_sin_envoltorio(self):
@@ -96,7 +116,11 @@ class PruebasValidar(unittest.TestCase):
         casos = [
             ("marketplace como lista", ".claude-plugin/marketplace.json", []),
             ("plugins como objeto", ".claude-plugin/marketplace.json", {"name": "m", "owner": {}, "plugins": {}}),
-            ("plugin que no es objeto", ".claude-plugin/marketplace.json", {"name": "m", "owner": {}, "plugins": ["x"]}),
+            (
+                "plugin que no es objeto",
+                ".claude-plugin/marketplace.json",
+                {"name": "m", "owner": {}, "plugins": ["x"]},
+            ),
         ]
         for nombre, ruta, contenido in casos:
             with self.subTest(caso=nombre):
@@ -106,19 +130,28 @@ class PruebasValidar(unittest.TestCase):
         escribir(self.raiz, "plugins/arnes/.claude-plugin/plugin.json", [])
         self.assertTrue(any("objeto" in e for e in validar(self.raiz)))
         repo_minimo(self.raiz)
-        for hooks in [{"hooks": {"X": {}}}, {"hooks": {"X": [{"hooks": None}]}},
-                      {"hooks": {"X": [{"hooks": [{"command": ["lista"]}, "texto"]}]}}]:
+        for hooks in [
+            {"hooks": {"X": {}}},
+            {"hooks": {"X": [{"hooks": None}]}},
+            {"hooks": {"X": [{"hooks": [{"command": ["lista"]}, "texto"]}]}},
+        ]:
             with self.subTest(hooks=hooks):
                 escribir(self.raiz, "plugins/arnes/hooks/hooks.json", hooks)
                 validar(self.raiz)  # no debe lanzar excepción
 
     def test_rutas_con_comillas_o_sin_llaves(self):
         repo_minimo(self.raiz)
-        for comando in ['"${CLAUDE_PLUGIN_ROOT}"/hooks/falta.sh', "$CLAUDE_PLUGIN_ROOT/hooks/falta.sh",
-                        "${CLAUDE_PLUGIN_ROOT}/hooks/falta.sh;echo"]:
+        for comando in [
+            '"${CLAUDE_PLUGIN_ROOT}"/hooks/falta.sh',
+            "$CLAUDE_PLUGIN_ROOT/hooks/falta.sh",
+            "${CLAUDE_PLUGIN_ROOT}/hooks/falta.sh;echo",
+        ]:
             with self.subTest(comando=comando):
-                escribir(self.raiz, "plugins/arnes/hooks/hooks.json",
-                         {"hooks": {"S": [{"hooks": [{"type": "command", "command": comando}]}]}})
+                escribir(
+                    self.raiz,
+                    "plugins/arnes/hooks/hooks.json",
+                    {"hooks": {"S": [{"hooks": [{"type": "command", "command": comando}]}]}},
+                )
                 self.assertIn("`hooks/falta.sh`", " ".join(validar(self.raiz)))
 
     def test_plugin_sin_registrar(self):
@@ -131,8 +164,11 @@ class PruebasValidar(unittest.TestCase):
             with self.subTest(dep=dep):
                 repo_minimo(self.raiz, ("arnes", "firmware"), {"firmware": {"dependencies": [dep]}})
                 self.assertTrue(any("otro marketplace" in e for e in validar(self.raiz)))
-        repo_minimo(self.raiz, ("arnes", "firmware"),
-                    {"firmware": {"dependencies": ["arnes@m", {"name": "arnes", "marketplace": "m"}]}})
+        repo_minimo(
+            self.raiz,
+            ("arnes", "firmware"),
+            {"firmware": {"dependencies": ["arnes@m", {"name": "arnes", "marketplace": "m"}]}},
+        )
         self.assertEqual(validar(self.raiz), [])
 
     def test_version_con_sufijo(self):

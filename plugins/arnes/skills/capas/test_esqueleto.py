@@ -23,24 +23,45 @@ PROPIO = {
     "nombre": "Riego",
     "descripcion": "Controlador de riego\npor humedad del suelo.",
     "tipo": "propio",
-    "norte": {"para_quien": "Mi huerta", "problema": "Riego a mano y se me olvida",
-              "no_es": "Un sistema comercial", "sale_bien_si": "La huerta pasa un mes sin riego manual"},
+    "norte": {
+        "para_quien": "Mi huerta",
+        "problema": "Riego a mano y se me olvida",
+        "no_es": "Un sistema comercial",
+        "sale_bien_si": "La huerta pasa un mes sin riego manual",
+    },
     "problema": "Hoy riego a mano.",
     "alcance": {"entra": ["Sensor de humedad", "Válvula"], "no_entra": ["App móvil"]},
     "criterios_exito": [{"criterio": "Un mes sin riego manual", "como_se_mide": "Bitácora", "meta": "30 días"}],
     "requisitos": [
-        {"requisito": "Medir humedad cada 10 min", "tipo": "Funcional", "prioridad": "Debe", "origen": "E-01",
-         "verificacion": "Prueba en banco"},
+        {
+            "requisito": "Medir humedad cada 10 min",
+            "tipo": "Funcional",
+            "prioridad": "Debe",
+            "origen": "E-01",
+            "verificacion": "Prueba en banco",
+        },
         {"requisito": "Consumo | bajo", "tipo": "No funcional", "prioridad": "Debería"},
     ],
     "fases": [{"objetivo": "Prototipo", "hito": "Riega solo un día", "requisitos": ["R-01", "R-02"]}],
 }
-CLIENTE = {**PROPIO, "tipo": "cliente", "cliente": {
-    "cliente": "Finca El Roble", "aprueba": "Jefe de operaciones",
-    "entregables": [{"entregable": "Prototipo instalado", "fecha": "2027-02-01", "aceptacion": "A-01"}],
-    "aceptacion": [{"criterio": "Riega 7 días seguidos", "verificacion": "Visita de campo"}]}}
-PRODUCTO = {**PROPIO, "tipo": "producto", "producto": {
-    "mercado": "Huertas urbanas", "hipotesis": [{"hipotesis": "Pagan 40 USD", "como_se_valida": "Preventa de 20"}]}}
+CLIENTE = {
+    **PROPIO,
+    "tipo": "cliente",
+    "cliente": {
+        "cliente": "Finca El Roble",
+        "aprueba": "Jefe de operaciones",
+        "entregables": [{"entregable": "Prototipo instalado", "fecha": "2027-02-01", "aceptacion": "A-01"}],
+        "aceptacion": [{"criterio": "Riega 7 días seguidos", "verificacion": "Visita de campo"}],
+    },
+}
+PRODUCTO = {
+    **PROPIO,
+    "tipo": "producto",
+    "producto": {
+        "mercado": "Huertas urbanas",
+        "hipotesis": [{"hipotesis": "Pagan 40 USD", "como_se_valida": "Preventa de 20"}],
+    },
+}
 
 
 def leer(carpeta, *partes):
@@ -65,8 +86,14 @@ class PruebasValidar(unittest.TestCase):
 
     def test_obligatorios_juntos(self):
         mensaje = self.errores({"tipo": "otro", "norte": {"para_quien": "x"}})
-        for parte in ("nombre: obligatorio", "descripcion: obligatorio", "tipo: debe ser uno de",
-                      "norte.problema", "norte.no_es", "norte.sale_bien_si"):
+        for parte in (
+            "nombre: obligatorio",
+            "descripcion: obligatorio",
+            "tipo: debe ser uno de",
+            "norte.problema",
+            "norte.no_es",
+            "norte.sale_bien_si",
+        ):
             self.assertIn(parte, mensaje)
         self.assertNotIn("norte.para_quien", mensaje)
 
@@ -96,17 +123,29 @@ class PruebasValidar(unittest.TestCase):
             "«1» no es un ID de requisito": {**PROPIO, "fases": [{"objetivo": "x", "requisitos": ["1"]}]},
             "«E-01» no es un ID de requisito": {**PROPIO, "fases": [{"objetivo": "x", "requisitos": ["E-01"]}]},
             "cliente.entregables #1.aceptacion: A-02 no existe": {
-                **CLIENTE, "cliente": {"entregables": [{"entregable": "x", "aceptacion": "A-02"}]}},
+                **CLIENTE,
+                "cliente": {"entregables": [{"entregable": "x", "aceptacion": "A-02"}]},
+            },
             "requisitos #1.origen: A-01 no existe": {**PROPIO, "requisitos": [{"requisito": "x", "origen": "A-01"}]},
         }
         for esperado, datos in casos.items():
             with self.subTest(esperado=esperado):
                 self.assertIn(esperado, self.errores(datos))
-        esqueleto.validar({**CLIENTE, "requisitos": [{"requisito": "x", "origen": "A-01, E-01"}], "fases": []})  # sí existen
+        esqueleto.validar(
+            {**CLIENTE, "requisitos": [{"requisito": "x", "origen": "A-01, E-01"}], "fases": []}
+        )  # sí existen
 
     def test_vacios_no_cuentan(self):
-        b, pendientes = esqueleto.validar({**PROPIO, "usuarios": "  ", "restricciones": ["", " "],
-                                           "criterios_exito": [{"criterio": ""}], "requisitos": [], "fases": []})
+        b, pendientes = esqueleto.validar(
+            {
+                **PROPIO,
+                "usuarios": "  ",
+                "restricciones": ["", " "],
+                "criterios_exito": [{"criterio": ""}],
+                "requisitos": [],
+                "fases": [],
+            }
+        )
         self.assertIsNone(b["usuarios"])
         self.assertIn("Restricciones", pendientes)
         self.assertIn("Criterios de éxito", pendientes)  # una fila vacía no cuenta
@@ -147,13 +186,19 @@ class PruebasIniciar(BaseProyecto):
         self.assertNotIn("## Cliente", contexto)
         self.assertNotIn("## Producto y mercado", contexto)
         requisitos = docs["requisitos.md"]
-        self.assertIn("| R-01 | Medir humedad cada 10 min | Funcional | Debe | E-01 | Prueba en banco | Pendiente |", requisitos)
-        self.assertIn("| R-02 | Consumo \\| bajo | No funcional | Debería | ... | ... | Pendiente |", requisitos)  # | escapado
+        self.assertIn(
+            "| R-01 | Medir humedad cada 10 min | Funcional | Debe | E-01 | Prueba en banco | Pendiente |", requisitos
+        )
+        self.assertIn(
+            "| R-02 | Consumo \\| bajo | No funcional | Debería | ... | ... | Pendiente |", requisitos
+        )  # | escapado
         self.assertIn("| F-1 | Prototipo | Riega solo un día | R-01, R-02 |", docs["plan.md"])
         self.assertIn("Capas del arnés: firmware.", docs["plan.md"])
         self.assertIn("| R-02 | ... | ... | Pendiente |", docs["pruebas.md"])
-        self.assertIn(f"| {HOY} | Se crea el esqueleto del proyecto: propio, en construcción, capas: firmware |",
-                      docs["decisiones.md"])
+        self.assertIn(
+            f"| {HOY} | Se crea el esqueleto del proyecto: propio, en construcción, capas: firmware |",
+            docs["decisiones.md"],
+        )
         claude = leer(self.proyecto, "CLAUDE.md")
         self.assertTrue(claude.startswith("# Riego\n"))
         self.assertIn("## Revisión: firmware", claude)
@@ -216,11 +261,19 @@ class PruebasIniciar(BaseProyecto):
     def test_segunda_corrida_no_cambia_nada(self):
         """A-11 (2): proyecto que ya existe: nunca sobrescribe, aunque el borrador sea otro."""
         self.iniciar(PROPIO, ["firmware"])
-        antes = {**self.docs(), "CLAUDE.md": leer(self.proyecto, "CLAUDE.md"), ".gitignore": leer(self.proyecto, ".gitignore")}
+        antes = {
+            **self.docs(),
+            "CLAUDE.md": leer(self.proyecto, "CLAUDE.md"),
+            ".gitignore": leer(self.proyecto, ".gitignore"),
+        }
         informe = self.iniciar({**CLIENTE, "nombre": "Otro"}, ["firmware"])
         self.assertEqual(informe["creados"], [])
         self.assertEqual(len(informe["existentes"]), len(antes))
-        despues = {**self.docs(), "CLAUDE.md": leer(self.proyecto, "CLAUDE.md"), ".gitignore": leer(self.proyecto, ".gitignore")}
+        despues = {
+            **self.docs(),
+            "CLAUDE.md": leer(self.proyecto, "CLAUDE.md"),
+            ".gitignore": leer(self.proyecto, ".gitignore"),
+        }
         self.assertEqual(antes, despues)
 
     def test_docs_es_archivo(self):
@@ -239,8 +292,11 @@ class PruebasCLI(BaseProyecto):
         with open(ruta, "w", encoding="utf-8") as f:
             f.write(datos if isinstance(datos, str) else json.dumps(datos))
         salida, error = io.StringIO(), io.StringIO()
-        with redirect_stdout(salida), redirect_stderr(error), \
-                mock.patch.object(arnes, "raiz_marketplace", return_value=REPO):
+        with (
+            redirect_stdout(salida),
+            redirect_stderr(error),
+            mock.patch.object(arnes, "raiz_marketplace", return_value=REPO),
+        ):
             codigo = arnes.main(["--proyecto", self.proyecto, "iniciar", "--datos", ruta, *extra])
         return codigo, salida.getvalue(), error.getvalue()
 

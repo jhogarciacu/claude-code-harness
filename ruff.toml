@@ -1,0 +1,12 @@
+# Lint y formato del arnés (S1-03). Es una dependencia solo de desarrollo: lo instalado no usa ruff.
+# La versión se fija aquí y en pruebas.sh; required-version hace fallar a cualquier otra.
+required-version = "==0.17.8"
+target-version = "py311"
+line-length = 120
+
+[lint]
+select = ["E", "W", "F", "I", "B", "UP", "SIM"]
+ignore = [
+    "E501", # el formateador ya parte el código; lo que queda largo son textos y tablas
+    "B905", # zip() sin strict: aquí se recorren pares de listas de largo distinto a propósito
+]

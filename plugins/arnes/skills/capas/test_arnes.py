@@ -3,8 +3,8 @@
 import io
 import json
 import os
-import string
 import shutil
+import string
 import sys
 import tempfile
 import unittest
@@ -107,16 +107,23 @@ class PruebasAplicar(Base):
         self.assertFalse(os.path.exists(os.path.join(self.proyecto, ".claude")))
 
     def test_conserva_lo_demas(self):
-        self.escribir_settings({
-            "permissions": {"allow": ["Bash(make)"]},
-            "enabledPlugins": {"otro@market": True, "arnes@claude-code-harness": True,
-                               "hardware@claude-code-harness": True},
-        })
+        self.escribir_settings(
+            {
+                "permissions": {"allow": ["Bash(make)"]},
+                "enabledPlugins": {
+                    "otro@market": True,
+                    "arnes@claude-code-harness": True,
+                    "hardware@claude-code-harness": True,
+                },
+            }
+        )
         arnes.aplicar(self.proyecto, ["firmware"], DISPONIBLES)
         datos = self.settings()
         self.assertEqual(datos["permissions"], {"allow": ["Bash(make)"]})
-        self.assertEqual(datos["enabledPlugins"], {"otro@market": True, "arnes@claude-code-harness": True,
-                                                   "firmware@claude-code-harness": True})
+        self.assertEqual(
+            datos["enabledPlugins"],
+            {"otro@market": True, "arnes@claude-code-harness": True, "firmware@claude-code-harness": True},
+        )
 
     def test_json_roto_no_se_toca(self):
         self.escribir_settings("{ roto")
@@ -155,8 +162,11 @@ class PruebasAgregar(Base):
             arnes.agregar(self.proyecto, [], DISPONIBLES)
 
     def test_cli_no_acepta_ninguna(self):
-        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as errores, \
-                mock.patch.object(arnes, "raiz_marketplace", return_value=REPO):
+        with (
+            redirect_stdout(io.StringIO()),
+            redirect_stderr(io.StringIO()) as errores,
+            mock.patch.object(arnes, "raiz_marketplace", return_value=REPO),
+        ):
             self.assertEqual(arnes.main(["--proyecto", self.proyecto, "agregar", "ninguna"]), 1)
         self.assertIn("aplicar ninguna", errores.getvalue())
 
@@ -220,8 +230,11 @@ class PruebasPreparar(Base):
                 with open(os.path.join(carpeta, archivo), encoding="utf-8") as f:
                     texto = f.read()
                 with self.subTest(archivo=archivo):
-                    usados = {m.group("named") or m.group("braced") for m in string.Template.pattern.finditer(texto)
-                              if m.group("named") or m.group("braced")}
+                    usados = {
+                        m.group("named") or m.group("braced")
+                        for m in string.Template.pattern.finditer(texto)
+                        if m.group("named") or m.group("braced")
+                    }
                     self.assertLessEqual(usados, conocidos)
 
     def test_fragmento_de_cliente(self):
@@ -294,10 +307,20 @@ class PruebasPreparar(Base):
 
     def test_campos_solo_con_su_capa(self):
         campos = {
-            "firmware": ("### Comandos de firmware", "Grabar (solo con OK)", "Presupuesto: flash",
-                         "### Reglas para los agentes", "**Simplificador:**"),
-            "hardware": ("### Comandos de hardware", "kicad-cli sch erc", "kicad-cli pcb drc --schematic-parity",
-                         "### Reglas para los agentes", "no verificado en placa"),
+            "firmware": (
+                "### Comandos de firmware",
+                "Grabar (solo con OK)",
+                "Presupuesto: flash",
+                "### Reglas para los agentes",
+                "**Simplificador:**",
+            ),
+            "hardware": (
+                "### Comandos de hardware",
+                "kicad-cli sch erc",
+                "kicad-cli pcb drc --schematic-parity",
+                "### Reglas para los agentes",
+                "no verificado en placa",
+            ),
         }
         otro = tempfile.mkdtemp()
         try:
@@ -344,8 +367,11 @@ class PruebasMarketplace(unittest.TestCase):
     def test_marketplace_local(self):
         with tempfile.TemporaryDirectory() as tmp:
             ruta = os.path.join(tmp, "k.json")
-            for fuente, esperado in [({"source": "directory", "path": "/x"}, True),
-                                     ({"source": "github", "repo": "a/b"}, False), (None, False)]:
+            for fuente, esperado in [
+                ({"source": "directory", "path": "/x"}, True),
+                ({"source": "github", "repo": "a/b"}, False),
+                (None, False),
+            ]:
                 with open(ruta, "w", encoding="utf-8") as f:
                     json.dump({"claude-code-harness": {"source": fuente}}, f)
                 self.assertEqual(arnes.marketplace_local(ruta), esperado)
@@ -355,8 +381,11 @@ class PruebasMarketplace(unittest.TestCase):
 class PruebasCLI(Base):
     def correr(self, *args):
         salida, errores = io.StringIO(), io.StringIO()
-        with redirect_stdout(salida), redirect_stderr(errores), \
-                mock.patch.object(arnes, "raiz_marketplace", return_value=REPO):
+        with (
+            redirect_stdout(salida),
+            redirect_stderr(errores),
+            mock.patch.object(arnes, "raiz_marketplace", return_value=REPO),
+        ):
             codigo = arnes.main(["--proyecto", self.proyecto, *args])
         return codigo, salida.getvalue(), errores.getvalue()
 
@@ -422,12 +451,14 @@ class PruebasCLI(Base):
 
     def test_sin_marketplace(self):
         salida, errores = io.StringIO(), io.StringIO()
-        with redirect_stdout(salida), redirect_stderr(errores), \
-                mock.patch.object(arnes, "raiz_marketplace", return_value=None):
+        with (
+            redirect_stdout(salida),
+            redirect_stderr(errores),
+            mock.patch.object(arnes, "raiz_marketplace", return_value=None),
+        ):
             self.assertEqual(arnes.main(["--proyecto", self.proyecto, "estado"]), 0)
             self.assertEqual(arnes.main(["--proyecto", self.proyecto, "aplicar", "ia"]), 1)
         self.assertIn("no está registrado", salida.getvalue())
-
 
 
 class PruebasCarpetasProhibidas(unittest.TestCase):
@@ -455,9 +486,13 @@ class PruebasCarpetasProhibidas(unittest.TestCase):
                 arnes.comprobar_proyecto(proyecto, REPO)
 
     def test_cli_en_home_no_toca_nada(self):
-        with tempfile.TemporaryDirectory() as home, mock.patch.dict(os.environ, {"HOME": home}), \
-                mock.patch.object(arnes, "raiz_marketplace", return_value=REPO), \
-                redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()) as errores:
+        with (
+            tempfile.TemporaryDirectory() as home,
+            mock.patch.dict(os.environ, {"HOME": home}),
+            mock.patch.object(arnes, "raiz_marketplace", return_value=REPO),
+            redirect_stdout(io.StringIO()),
+            redirect_stderr(io.StringIO()) as errores,
+        ):
             for orden in (["estado"], ["aplicar", "sistema"], ["preparar", "ia"]):
                 self.assertEqual(arnes.main(["--proyecto", home, *orden]), 1)
             self.assertEqual(os.listdir(home), [])
