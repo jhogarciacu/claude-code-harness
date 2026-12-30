@@ -13,6 +13,7 @@ Estas reglas aplican en cualquier proyecto. **Si el `CLAUDE.md` del proyecto dic
   1. cumplir la definición de terminado del proyecto;
   2. actualizar su estado y la verificación en el plan;
   3. registrar las decisiones nuevas.
+- **Al terminar la última tarea de una fase**, comprobar su hito y los criterios de éxito (`E-xx`) que toca, y anotar en el plan qué se cumplió, qué no y con qué medida. Si algo no se cumple, la fase sigue abierta y decide el responsable.
 - Si en medio de una tarea aparece algo fuera de su alcance, anotarlo como propuesta. No meterlo en la misma tarea.
 - Preguntar solo lo que de verdad es decisión del responsable. Lo demás se resuelve con un criterio razonable y se dice cuál se usó.
 

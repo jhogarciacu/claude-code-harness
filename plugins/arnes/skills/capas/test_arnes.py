@@ -442,6 +442,13 @@ class PruebasCLI(Base):
                     f.write(linea + "\n")
                 self.assertNotIn("fabricacion/", arnes.faltantes(self.proyecto, ["hardware"])[1])
 
+    def test_r06_plan_con_cierre_de_fases(self):
+        self.correr("preparar", "ninguna", "--nombre", "x")
+        with open(os.path.join(self.proyecto, "Docs", "plan.md"), encoding="utf-8") as f:
+            texto = f.read()
+        self.assertIn("## Cierre de fases", texto)
+        self.assertIn("| Criterio | Fase | Meta | Resultado medido | ¿Se cumple? | Fecha |", texto)
+
     def test_r15_proyecto_sin_investigacion(self):
         """Un proyecto anterior a S1-13: estado lo dice y preparar crea solo lo que falta."""
         self.correr("preparar", "ninguna", "--nombre", "x")

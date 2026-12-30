@@ -15,5 +15,11 @@ $fases
 |---|---|---|---|---|---|
 | T-01 | ... | F-1 | R-01 | Pendiente | — |
 
+## Cierre de fases
+<!-- Una fase no termina porque se acabaron sus tareas: termina cuando se comprueba su hito y los criterios
+     E-xx de Docs/contexto.md a los que sirven sus requisitos. Una fila por criterio, también si no se cumplió. -->
+| Criterio | Fase | Meta | Resultado medido | ¿Se cumple? | Fecha |
+|---|---|---|---|---|---|
+
 ## Propuestas (sin aprobar)
 - ...

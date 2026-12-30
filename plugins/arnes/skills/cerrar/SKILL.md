@@ -37,6 +37,7 @@ Lanza el agente `revisor`. Muestra sus hallazgos por gravedad. Los que sean erro
 - **Decisiones nuevas** en `Docs/decisiones.md`, con fecha y motivo.
 - **Trazabilidad:** ejecuta `ARNES trazar`. Corrige lo que rompió esta tarea (un ID mal escrito, un requisito suyo que quedó sin prueba) y menciona el resto en el informe, sin arreglarlo aquí. No inventes una prueba ni una fila para que quede limpio.
 - **Estado:** si la fila está en `Docs/plan.md`, ejecuta `ARNES tarea <ID> --estado "Hecha, falta el commit"`.
+- **Cierre de fase:** si era la última tarea abierta de su fase en el plan, compara el hito de la fase y los criterios `E-xx` a los que sirven sus requisitos (columna Origen de `Docs/requisitos.md`) con lo que de verdad se midió. Anota una fila por criterio en «Cierre de fases» del plan (crea la sección si no está, con las columnas `Criterio | Fase | Meta | Resultado medido | ¿Se cumple? | Fecha`). Lo que no se midió se anota «sin medir», nunca como cumplido. Si algo no se cumple, la fase sigue abierta: dilo en el informe y pregunta cómo seguir.
 
 ## 7. Informe y commit
 Resume en pocas líneas: qué se verificó y cómo, qué no se pudo verificar, qué cambió el simplificador y qué hallazgos quedaron en Propuestas. Termina con una pregunta de sí o no, en un párrafo propio: si se hace el commit de la tarea, con el mensaje `<ID>: <resumen>`. Solo con el OK haz el commit (sin push) y marca el estado según lo que use el proyecto (por ejemplo `ARNES tarea <ID> --estado "Terminada"` cuando se fusione).
