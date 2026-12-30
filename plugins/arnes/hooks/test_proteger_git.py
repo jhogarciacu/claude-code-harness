@@ -99,6 +99,48 @@ class PruebasPush(ConRepo):
             "git switch -c otra && git push",
         )
 
+    def test_r02_formas_que_encontro_el_revisor(self):
+        self.bloquea(
+            'cd "$(git rev-parse --show-toplevel)" && git push origin main',
+            'cd "$REPO" && git push origin main',
+            'git -C "$REPO" push origin main',
+            'git push origin "$(git branch --show-current)"',
+            "git push origin $(git rev-parse --abbrev-ref HEAD)",
+            "timeout 30s git push origin main",
+            "sudo -u x git push origin main",
+            "exec git push origin main",
+            "until git push origin main; do sleep 5; done",
+            "git checkout app.py && git push",
+            "git checkout -- app.py && git push",
+            "(cd /tmp && ls); git push",
+            "git clone u nuevo && cd nuevo && git push origin main",
+            "read a <<< hola\ngit push origin main",
+            "git push origin main # it's",
+            'cd "$REPO" && git push',
+            'git -C "$REPO" push',
+            "git checkout -- borrado.py && git push",
+        )
+        self.permite("git checkout -b app.py && git push")
+        self.git("switch", "-q", "-c", "T-01/algo")
+        self.bloquea("git switch - && git push")
+        self.permite(
+            'git push origin "$(git branch --show-current)"',
+            'cd "$(git rev-parse --show-toplevel)" && git push',
+            "git checkout app.py && git push",
+            "echo sudo -u x git push origin main",
+            "git checkout -b otra origin/main && git push",
+        )
+        self.git("switch", "-q", "main")
+        self.escribir("docs/a.md")
+        self.git("branch", "docs")  # una rama que se llama como una carpeta
+        self.permite("git checkout docs && git push")
+        self.permite("git checkout T-01/algo && git push", "git fetch && git checkout remota && git push")
+
+    def test_r02_cd_dentro_de_un_subshell(self):
+        fuera = os.path.dirname(self.repo)
+        self.bloquea("(cd repo && git push)", "(cd repo && (cd /tmp; ls); git push)", cwd=fuera)
+        self.permite("(cd repo && ls); git push", cwd=fuera)
+
     def test_r02_sin_rama_cuenta_la_actual(self):
         self.bloquea(
             "git push",
@@ -161,11 +203,41 @@ class PruebasCommit(ConRepo):
         self.permite("git add -A && git commit -m x")
         self.bloquea("git add -f .env && git commit -m x")
 
+    def test_r02_env_creado_en_el_mismo_comando(self):
+        self.bloquea(
+            "echo A=1 > .env && git add .env && git commit -m x",
+            "echo A=1 > .env && git add -A && git commit -m x",
+            "cp .env.example .env; git add . ; git commit -m x",
+            "touch web/.env && git add web/.env && git commit -m x",
+        )
+        self.permite(
+            "echo A=1 > .env && git add app.py && git commit -m x",
+            "echo A=1 > .env.example && git add -A && git commit -m x",
+        )
+        self.escribir(".gitignore", ".env\n")
+        self.permite("echo A=1 > .env && git add -A && git commit -m x")
+
+    def test_r02_primer_commit_de_un_repo_nuevo(self):
+        nuevo = os.path.join(os.path.dirname(self.repo), "nuevo")
+        os.makedirs(nuevo)
+        for nombre in (".env", "app.py"):
+            with open(os.path.join(nuevo, nombre), "w", encoding="utf-8") as f:
+                f.write("A=1\n")
+        self.bloquea("git init && git add -A && git commit -m x", "git init -q; git add .; git commit -m x", cwd=nuevo)
+        self.permite("git init && git add app.py && git commit -m x", cwd=nuevo)
+        with open(os.path.join(nuevo, ".gitignore"), "w", encoding="utf-8") as f:
+            f.write(".env\n")
+        self.permite("git init && git add -A && git commit -m x", cwd=nuevo)
+        self.assertEqual(sorted(os.listdir(nuevo)), [".env", ".gitignore", "app.py"])  # no dejó nada
+
     def test_r02_env_que_ya_estaba_versionado(self):
         self.escribir(".env", "A=1")
         self.git("add", ".env")
         self.commit("env")
         self.permite("git commit -m x")
+        self.escribir(".env", "A=2")
+        self.git("checkout", "-q", "--", ".env")
+        self.bloquea("echo A=3 > .env && git add .env && git commit -m x")
         self.escribir(".env", "A=2")
         self.bloquea("git commit -am x", "git commit --all -m x", "git commit -m x .env")
         self.permite("git commit -m x", "git commit -m a", "git commit -m '.env' app.py", "git commit --dry-run -am x")

@@ -133,12 +133,14 @@ def motivo_cubemx(ruta: str, herramienta: str, entrada: dict) -> str | None:
 _PUNTUACION = "();<>|&\n"
 _SEPARADORES = set("();|&\n")
 _SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "eval"}
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_]\w*)\1")
+_HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_]\w*)\1")
 _PROFUNDIDAD_MAX = 4
+_MAX_CODIGO = 5 * 1024 * 1024
 # `<`, `>` y demás entre comillas son texto: se cambian por caracteres de uso privado mientras se separa.
 _OCULTAR = {ord(c): chr(0xE000 + i) for i, c in enumerate(_PUNTUACION)}
 _MOSTRAR = {0xE000 + i: c for i, c in enumerate(_PUNTUACION)}
-_CITADO = re.compile(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"", re.S)
+# Lo citado o, fuera de comillas, un comentario hasta el fin de la línea (puede traer un apóstrofo suelto).
+_CITADO = re.compile(r"\\.|'[^']*'|\"(?:\\.|[^\"\\])*\"|(?<![^\s;&|()])#[^\n]*", re.S)
 
 
 def _sin_heredocs(comando: str) -> str:
@@ -149,11 +151,11 @@ def _sin_heredocs(comando: str) -> str:
         salida.append(linea)
         i += 1
         for marca in _HEREDOC.finditer(linea):
-            cuerpo = []
-            while i < len(lineas) and lineas[i].strip() != marca.group(2):
-                cuerpo.append(lineas[i])
-                i += 1
-            i += 1  # la línea de cierre
+            cierre = next((j for j in range(i, len(lineas)) if lineas[j].strip() == marca.group(2)), None)
+            if cierre is None:
+                continue  # `1 << n` o un heredoc sin cerrar: no hay texto que quitar
+            cuerpo = lineas[i:cierre]
+            i = cierre + 1
             programa = re.split(r"[;&|(]", linea[: marca.start()])[-1].split()
             if programa and os.path.basename(programa[0]) in _SHELLS:
                 salida.extend(cuerpo)
@@ -161,9 +163,8 @@ def _sin_heredocs(comando: str) -> str:
 
 
 def _tokens(comando: str) -> list[str]:
-    lex = shlex.shlex(
-        _CITADO.sub(lambda m: m.group().translate(_OCULTAR), comando), posix=True, punctuation_chars=_PUNTUACION
-    )
+    texto = _CITADO.sub(lambda m: "" if m.group()[0] == "#" else m.group().translate(_OCULTAR), comando)
+    lex = shlex.shlex(texto, posix=True, punctuation_chars=_PUNTUACION)
     lex.whitespace = " \t\r"
     lex.whitespace_split = True
     lex.commenters = ""
@@ -172,13 +173,13 @@ def _tokens(comando: str) -> list[str]:
 
 def _editados_en_sitio(args: list[str]) -> list[str]:
     """Archivos de `sed -i` o `perl -i`. El primer argumento es el programa, salvo que venga con `-e` o `-f`."""
-    if not any(re.match(r"^(-[A-Za-z]*i|--in-place)", a) for a in args):
+    if not any(re.match(r"^(-[A-Za-z0-9]*i|--in-place)", a) for a in args):
         return []
     archivos, hay_programa, saltar = [], False, False
     for a in args:
         if saltar:
             saltar = False
-        elif re.match(r"^-[A-Za-z]*[ef]$", a) or a in {"--expression", "--file"}:
+        elif re.match(r"^-[A-Za-z0-9]*[ef]$", a) or a in {"--expression", "--file"}:
             hay_programa = saltar = True
         elif a.startswith(("--expression=", "--file=")):
             hay_programa = True
@@ -206,6 +207,7 @@ def _destinos(programa: str, args: list[str], cwd: str) -> list[str]:
     return []
 
 
+_SOLO_LEEN = {"grep", "rg", "echo", "printf", "cat", "ls", "man", "git"}
 _ESCRIBEN = {"sed", "perl", "tee", "truncate", "patch", "dd", "cp", "mv", "install"}
 
 
@@ -224,6 +226,8 @@ def escritos_por_bash(comando: str, cwd: str, profundidad: int = 0) -> list[str]
             segmento, en_redireccion = [], None
         elif token and set(token) <= set(_PUNTUACION):
             en_redireccion = token
+            if segmento and segmento[-1].isdigit():
+                segmento.pop()  # el `2` de `2>&1` no es un argumento
         else:
             texto = token.translate(_MOSTRAR)
             if en_redireccion is None:
@@ -240,6 +244,8 @@ def _cerrar_segmento(segmento: list[str], cwd: str, escritos: list[str], profund
         return os.path.join(cwd, segmento[1])
     for i, token in enumerate(segmento):
         programa = os.path.basename(token)
+        if programa in _SOLO_LEEN:
+            break  # `grep patch sdkconfig`: lo que sigue es texto
         if programa in _ESCRIBEN:
             escritos.extend(os.path.join(cwd, r) for r in _destinos(programa, segmento[i + 1 :], cwd))
             break
@@ -275,7 +281,10 @@ def _dentro(ruta: str, carpeta: str) -> bool:
 
 
 def _texto_cubemx(ruta: str) -> str | None:
+    """El texto del archivo si es de CubeMX. No abre un FIFO, que se quedaría esperando, ni un archivo enorme."""
     try:
+        if not os.path.isfile(ruta) or os.path.getsize(ruta) > _MAX_CODIGO:
+            return None
         with open(ruta, encoding="utf-8", errors="replace") as f:
             texto = f.read()
     except OSError:

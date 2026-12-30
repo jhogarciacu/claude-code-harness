@@ -11,7 +11,7 @@ Responde siempre en español. `ARNES` significa `python3 "<carpeta de este skill
 **El estado del plan solo lo cambia `ARNES tarea … --estado`.** Si `arnes.py` termina con error (`✗`), muestra el mensaje tal cual y **detente**. **Nunca hagas commit ni push** sin que el usuario lo pida en este cierre.
 
 ## 1. Qué se cierra
-- El ID viene en los argumentos (`$ARGUMENTS`). Si no viene, tómalo de la rama actual (`git branch --show-current`, la parte antes de `/`). Si tampoco así hay uno claro, pregunta cuál.
+- El ID viene en los argumentos (`$ARGUMENTS`). Si no viene, tómalo de la rama actual (`git branch --show-current`, la parte antes de `/`). Si tampoco así hay uno claro, o si la rama es de un sprint, pregunta cuál: un ítem o el sprint completo.
 - Ejecuta `ARNES tarea <ID>` para tener la fila, los requisitos que cita y su sección.
 - Lee la **definición de terminado** del `CLAUDE.md` del proyecto. Lo que diga ahí manda sobre los pasos de abajo.
 - **Ítem de un sprint** (la fila salió de `Docs/tareas.md`, bajo la sección del sprint, o la definición de terminado habla de sprints): el cierre del ítem es solo el paso 2 (probador si hay lógica nueva), las pruebas del proyecto en verde y una línea de verificación en la sección del sprint; los pasos 3 a 5 se hacen una vez, al cerrar el sprint completo (`/arnes:cerrar <ID del sprint>`). Salta a 6.
@@ -40,4 +40,4 @@ Lanza el agente `revisor`. Muestra sus hallazgos por gravedad. Los que sean erro
 - **Cierre de fase:** si era la última tarea abierta de su fase en el plan, compara el hito de la fase y los criterios `E-xx` a los que sirven sus requisitos (columna Origen de `Docs/requisitos.md`) con lo que de verdad se midió. Anota una fila por criterio en «Cierre de fases» del plan (crea la sección si no está, con las columnas `Criterio | Fase | Meta | Resultado medido | ¿Se cumple? | Fecha`). Lo que no se midió se anota «sin medir», nunca como cumplido. Si algo no se cumple, la fase sigue abierta: dilo en el informe y pregunta cómo seguir.
 
 ## 7. Informe y commit
-Resume en pocas líneas: qué se verificó y cómo, qué no se pudo verificar, qué cambió el simplificador y qué hallazgos quedaron en Propuestas. Termina con una pregunta de sí o no, en un párrafo propio: si se hace el commit de la tarea, con el mensaje `<ID>: <resumen>`. Solo con el OK haz el commit (sin push) y marca el estado según lo que use el proyecto (por ejemplo `ARNES tarea <ID> --estado "Terminada"` cuando se fusione).
+Resume en pocas líneas: qué se verificó y cómo, qué no se pudo verificar, qué cambió el simplificador y qué hallazgos quedaron en Propuestas. Termina con una pregunta de sí o no, en un párrafo propio: si se hace el commit de la tarea, con el mensaje `<ID>: <resumen>`. Solo con el OK: primero marca el estado (`ARNES tarea <ID> --estado "Hecha, falta el merge"`, o lo que use el proyecto), para que el plan quede bien en el mismo commit, y después haz el commit (sin push).

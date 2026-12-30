@@ -105,6 +105,21 @@ class PruebasValidar(unittest.TestCase):
         datos["preguntas"][0]["bloquea"] = "R-09"
         self.assertIn("preguntas #1.bloquea: R-09 no existe", self.errores(datos))
 
+    def test_r15_versiones_y_enlaces_no_son_telefonos(self):
+        for campo, valor in (
+            ("version", "Rev. 1.2 2023-11-15"),
+            ("version", "Rev 5 2021-05-04"),
+            ("seccion", "https://www.ti.com/lit/ds/x.pdf?ts=1712345678901"),
+        ):
+            with self.subTest(valor=valor):
+                esqueleto.validar({**PROPIO, "fuentes": [{"documento": "x", campo: valor}]})
+        for datos in (
+            {**PROPIO, "fuentes": [{"documento": "Llamar al 300 123 4567"}]},
+            {**PROPIO, "usuarios": "Ver https://wa.me/573001234567"},
+            {**PROPIO, "usuarios": "2026-01-02 300 123 4567"},
+        ):
+            self.assertIn("parece un correo o un teléfono", self.errores(datos))
+
     def test_r15_sin_investigacion_no_es_pendiente(self):
         _, pendientes = esqueleto.validar(copy.deepcopy(PROPIO))
         self.assertFalse({"Fuentes", "Preguntas abiertas"} & set(pendientes))

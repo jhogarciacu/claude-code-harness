@@ -187,6 +187,18 @@ class PruebasBash(unittest.TestCase):
         for comando in [
             "sed -i s/a/b/ sdkconfig",
             "sed -i '' s/a/b/ sdkconfig",
+            "cp sdkconfig.defaults sdkconfig 2>/dev/null",
+            "mv nuevo sdkconfig 2>&1 | tail -1",
+            "perl -0pi -e 's/a/b/' sdkconfig",
+            "perl -0777pi -e 's/a/b/' sdkconfig",
+            "sed -i s/a/b/ sdkconfig # it's",
+            "# it's\nsed -i s/a/b/ sdkconfig",
+            "cp a sdkconfig # nota",
+            "echo a#b > sdkconfig",
+            "grep x <<< hola\nsed -i s/a/b/ sdkconfig\nhola",
+            "grep x <<< hola\nsed -i s/a/b/ sdkconfig\necho listo",
+            "M=$((1 << n))\nsed -i s/a/b/ sdkconfig",
+            "sudo sed -i 's/#x/y/' sdkconfig",
             "cp '' x sdkconfig",
             "echo a > sdkconfig ''",
             "sed -i.bak -e s/a/b/ -e s/c/d/ main/sdkconfig",
@@ -226,6 +238,10 @@ class PruebasBash(unittest.TestCase):
     def test_r04_no_piden_confirmacion(self):
         for comando in [
             "cat sdkconfig",
+            "grep patch sdkconfig",
+            "M=$((1 << n)); cat <<EOF > notas.md\necho x > sdkconfig\nEOF",
+            "grep -n tee sdkconfig",
+            "echo a#b > notas.txt # > sdkconfig",
             "grep CONFIG_X sdkconfig > salida.txt",
             "grep '>' sdkconfig",
             'grep ">" sdkconfig',
@@ -262,6 +278,15 @@ class PruebasBash(unittest.TestCase):
             self.assertIn("USER CODE", self.pregunta("sed -i s/a/b/ main.c", carpeta))
             self.assertIsNone(self.pregunta("sed -i s/a/b/ app.c", carpeta))
             self.assertIsNone(self.pregunta("cat main.c", carpeta))
+
+    def test_r04_no_abre_un_fifo_ni_un_archivo_enorme(self):
+        with tempfile.TemporaryDirectory() as carpeta:
+            os.mkfifo(os.path.join(carpeta, "tubo"))
+            self.assertIsNone(self.pregunta("echo AT > tubo", carpeta))
+            with open(os.path.join(carpeta, "grande.bin"), "wb") as f:
+                f.write(b"USER CODE BEGIN")
+                f.truncate(6 * 1024 * 1024)
+            self.assertIsNone(self.pregunta("dd if=a of=grande.bin", carpeta))
 
     def test_r04_copiar_a_una_carpeta(self):
         with tempfile.TemporaryDirectory() as carpeta:

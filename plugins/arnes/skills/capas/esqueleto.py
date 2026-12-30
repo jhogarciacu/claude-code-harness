@@ -71,6 +71,8 @@ PRODUCTO = {
 _CORREO = re.compile(r"[\w.+-]+@[\w-]+\.[\w.]+")
 # Teléfono: 9 o más dígitos seguidos o separados por espacio, punto, guion o paréntesis (una fecha ISO tiene 8).
 _TELEFONO = re.compile(r"(?<![\w-])\+?\d(?:[\s().-]?\d){8,}(?![\w-])")
+_FECHA_ISO = re.compile(r"\b(?:19|20)\d\d-\d\d-\d\d\b")
+_ENLACE = re.compile(r"https?://\S+")
 _REFERENCIA = re.compile(r"\b([EAHR])-(\d+)\b")
 
 
@@ -211,8 +213,15 @@ def _comprobar_datos_personales(valor, donde: str, errores: list[str]) -> None:
     elif isinstance(valor, list):
         for i, sub in enumerate(valor, 1):
             _comprobar_datos_personales(sub, f"{donde} #{i}", errores)
-    elif isinstance(valor, str) and (_CORREO.search(valor) or _TELEFONO.search(valor)):
+    elif isinstance(valor, str) and _parece_personal(valor, en_fuentes=donde.startswith("fuentes")):
         errores.append(f"{donde}: parece un correo o un teléfono; sin datos personales en el repo (usa el rol)")
+
+
+def _parece_personal(texto: str, en_fuentes: bool) -> bool:
+    """Un correo o un teléfono. Una fecha no lo es, ni el número dentro del enlace de una fuente."""
+    if en_fuentes:
+        texto = _ENLACE.sub(" · ", texto)
+    return bool(_CORREO.search(texto) or _TELEFONO.search(_FECHA_ISO.sub("", texto)))
 
 
 def _comprobar_referencias(b: dict, errores: list[str]) -> None:

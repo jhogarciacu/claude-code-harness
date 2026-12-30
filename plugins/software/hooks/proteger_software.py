@@ -78,7 +78,7 @@ _SOLO_TEXTO = {
 # De los de solo texto, los que emiten lo que reciben: por tubería, eso le llega a un cliente.
 _EMITEN = {"echo", "printf", "cat"}
 _SHELLS = {"sh", "bash", "zsh", "dash", "ksh", "fish"}
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+_HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 
 # Clientes de base de datos: los .sql que reciben se leen.
 _CLIENTES_SQL = {
@@ -155,12 +155,10 @@ def _separar_heredocs(comando: str) -> tuple[str, list[str], list[str], list[str
         salida.append(linea)
         i += 1
         for marca in _HEREDOC.finditer(linea):
-            fin, cuerpo = marca.group(2), []
-            while i < len(lineas) and lineas[i].strip() != fin:
-                cuerpo.append(lineas[i])
-                i += 1
-            if i < len(lineas):
-                i += 1  # la línea de cierre
+            cierre = next((j for j in range(i, len(lineas)) if lineas[j].strip() == marca.group(2)), None)
+            cuerpo = lineas[i:cierre]
+            if cierre is not None:  # sin cierre puede ser `1 << n`: lo que sigue se analiza también como comandos
+                i = cierre + 1
             antes = _segmentos(linea[: marca.start()])
             programa = _programa(antes[-1][0]) if antes and antes[-1] else ""
             texto = "\n".join(cuerpo)

@@ -349,6 +349,12 @@ class PruebasHeredocs(unittest.TestCase):
         # La marca de cierre se salta: si se analizara como comando, `dropdb` preguntaría.
         self.assertEqual(evaluar("cat <<dropdb > notas.txt\nhola\ndropdb"), [])
 
+    def test_r13_lo_que_no_es_un_heredoc(self):
+        self.assertTrue(evaluar("read a <<< hola\nterraform apply\nhola"))
+        for antes in ("read a <<< hola", "M=$((1 << n))"):
+            with self.subTest(antes=antes):
+                self.assertTrue(evaluar(f"{antes}\nterraform apply\necho listo"))
+
     def test_r13_heredoc_sin_cierre(self):
         self.assertTrue(evaluar("psql <<EOF\nDROP TABLE x;"))
 

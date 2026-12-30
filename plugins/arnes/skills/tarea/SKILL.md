@@ -35,6 +35,6 @@ Termina con una pregunta de sí o no, en un párrafo propio, que nombre la rama 
    - Si no, crea la rama con `git switch -c <ID>/<descripcion-corta-en-minusculas-con-guiones>` desde la rama actual, y dilo. Si la rama ya existe, cámbiate a ella con `git switch <rama>`.
    - Si la carpeta no es un repo de git, dilo y sigue sin rama.
 2. **Estado.** Si la fila está en `Docs/plan.md`, ejecuta `ARNES tarea <ID> --estado "En curso"`. Si está en `Docs/tareas.md` (ítem de sprint), no hay celda que cambiar: lo que se anota es la línea de verificación al cerrarla.
-3. Empieza la tarea. Al terminarla, el cierre es `/arnes:cerrar`.
+3. Empieza la tarea. Al terminarla, el cierre es `/arnes:cerrar <ID>`, con el ID de esta tarea: en la rama de un sprint, sin él se cerraría el sprint completo.
 
 Una tarea a la vez: si aparece algo fuera de su alcance, se anota en Propuestas del plan y no entra en esta tarea.

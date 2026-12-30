@@ -101,6 +101,13 @@ Se toman de una vez para que el sprint corra sin pararse.
 - **S1-16 (2026-12-30):** `contexto.py` inyecta el Norte también en este repo y sigue sin ofrecer `/arnes:iniciar`. Verificado: 3 pruebas adaptadas, una con el Norte real de este repo entero; 4 mutaciones, 4 atrapadas.
 - **S1-17 (2026-12-30):** contexto (con historial), arquitectura (pilares, compositor y trazabilidad), `Docs/investigacion.md` propio con 7 fuentes y 4 preguntas abiertas, README y versiones: `arnes` 0.7.0, `firmware` 0.3.0, `hardware` 0.5.1 y `software` 0.2.1 (solo formato de `ruff`). Verificado: `claude plugin validate` de los cuatro.
 - **Cierre (2026-12-30):** *verificador* sobre `84a0766`: sin fallas, 367 pruebas y los siete `claude plugin validate`. *Simplificador* (con sus instrucciones nuevas): 8 propuestas; se aplicaron 5 y se descartaron la tabla genérica de `esqueleto.py` (ata el orden de las columnas al del esquema), unificar la escritura atómica (toca la de `settings.json`, ya probada) y un bucle repetido anterior al sprint. Encontró dos errores del sprint, corregidos con su prueba: un argumento vacío (`sed -i '' …`) escondía la escritura al hook de `firmware`, y `arnes.py tarea` salía con traceback si el plan no estaba en UTF-8.
+- **Revisor (2026-12-30):** 5 hallazgos importantes y 5 menores, con la entrada que los reproduce. Corregidos con su prueba:
+  - `proteger_git.py` dejaba pasar el push a la principal con `cd "$(…)"`, `"$(git branch --show-current)"`, `timeout 30s`, `sudo -u`, `git checkout <archivo>` o un `cd` en un subshell; y el `.env` creado en el mismo comando o en un repo recién iniciado.
+  - `<<<` y `1 << n` se tomaban por heredoc y escondían las líneas siguientes, también un `burn_efuse`. El fallo venía de antes en el hook de hardware; se corrigió en los cuatro.
+  - `proteger_generados.py` no veía `cp … sdkconfig 2>/dev/null`, `perl -0pi` ni un comando con un comentario con apóstrofo; abría cualquier destino, aun un FIFO o un archivo enorme; y preguntaba por `grep patch sdkconfig`.
+  - `/arnes:iniciar` rechazaba «Rev. 1.2 2023-11-15» como si fuera un teléfono.
+  - `/arnes:cerrar` sin ID, en la rama de un sprint, cerraba el sprint; y el plan quedaba «falta el commit» dentro del propio commit.
+  - A Propuestas: preguntas y bloqueos de más. Verificado: mutación de los cambios en los cuatro hooks y `esqueleto.py`; las que sobrevivieron llevaron a agregar casos o a quitar código que sobraba. El revisor no se volvió a pasar sobre estas correcciones.
 
 
 <a id="a-14"></a>

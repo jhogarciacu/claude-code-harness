@@ -127,7 +127,8 @@ _EJECUTORES = {
     "git",
 }
 _SHELL_EN_LINEA = re.compile(r"(^|[\s;&|(/])(ba|z|da|k)?sh\b|\bssh\b|\bfish\b")
-_HEREDOC = re.compile(r"<<-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
+# Ni `<<<` (texto en la misma línea) ni el desplazamiento `1 << n`, que además no tiene línea de cierre.
+_HEREDOC = re.compile(r"(?<!<)<<(?!<)-?\s*(['\"]?)([A-Za-z_][A-Za-z0-9_]*)\1")
 
 
 # ---------------------------------------------------------------------------
@@ -165,29 +166,31 @@ def _quitar_heredocs(comando: str) -> str:
         i += 1
         for marca in _HEREDOC.finditer(linea):
             fin = marca.group(2)
-            cuerpo = []
-            while i < len(lineas) and lineas[i].strip() != fin:
-                cuerpo.append(lineas[i])
-                i += 1
-            if i < len(lineas):
-                cuerpo.append(lineas[i])  # la línea de cierre
-                i += 1
+            cierre = next((j for j in range(i, len(lineas)) if lineas[j].strip() == fin), None)
+            if cierre is None:
+                continue  # sin línea de cierre no hay texto que quitar: todo se analiza
+            cuerpo = lineas[i : cierre + 1]  # con la línea de cierre
+            i = cierre + 1
             if _SHELL_EN_LINEA.search(linea[: marca.start()]):
                 salida.extend(cuerpo)
-            elif cuerpo:
+            else:
                 salida.append(cuerpo[-1])  # conserva el cierre, por ejemplo `EOF\n)"`
     return "\n".join(salida)
 
 
-def _segmentos(comando: str) -> list[list[str]]:
+def _separar(comando: str) -> list[str]:
+    """Las palabras y los separadores del comando, en orden."""
     comando = _comillas_invertidas(_quitar_heredocs(comando))
     try:
-        tokens = _tokens(comando)
+        return _tokens(comando)
     except ValueError:
         # Comillas sin cerrar: se analiza de forma aproximada, sin perder nada.
-        tokens = re.split(r"\s+|(?<=[;&|()])|(?=[;&|()])", comando)
+        return re.split(r"\s+|(?<=[;&|()])|(?=[;&|()])", comando)
+
+
+def _segmentos(comando: str) -> list[list[str]]:
     segmentos, actual = [], []
-    for token in tokens:
+    for token in _separar(comando):
         if token and set(token) <= _CONTROL:
             if actual:
                 segmentos.append(actual)
