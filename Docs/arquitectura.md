@@ -92,7 +92,7 @@ Estado al 2026-12-04 (A-06). Las capas `ia` y `sistema` todavía son esqueletos.
 .claude-plugin/marketplace.json     # lista los 6 plugins
 plugins/
   arnes/      núcleo: agents/ (probador, verificador, simplificador, revisor)
-              hooks/ (anunciar.py, contexto.py: Norte al abrir la sesión, proteger_hardware.py)
+              hooks/ (anunciar.py, contexto.py: Norte al abrir la sesión, proteger_hardware.py, proteger_git.py)
               skills/capas/ (arnes.py, esqueleto.py, plantillas/) · skills/iniciar/ · un skill por capa
   firmware/   reglas.md · hooks/ (anunciar.py, proteger_generados.py)
   hardware/   reglas.md · hooks/ (anunciar.py, proteger_kicad.py) · skills/reglas/, skills/fabricar/ y skills/revisar/

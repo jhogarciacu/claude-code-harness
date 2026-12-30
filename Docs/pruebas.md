@@ -27,7 +27,7 @@
 | Requisito | Prueba(s) | Nivel | Estado |
 |---|---|---|---|
 | R-01 | `plugins/arnes/skills/capas/test_arnes.py` (`PruebasAplicar`, `PruebasAgregar`, `PruebasCLI`); `claude -p` de A-04 | Unitarias, sesión real | Pasa |
-| R-02 | `plugins/arnes/hooks/test_proteger_hardware.py` | Unitarias | Pasa |
+| R-02 | `plugins/arnes/hooks/test_proteger_hardware.py`; `test_proteger_git.py` (repos temporales, S1-08); `claude -p` de S1-05 y S1-08 | Unitarias, sesión real | Pasa |
 | R-03 | — (reglas escritas; obediencia sin prueba) | — | No verificable automáticamente hoy |
 | R-04 | `plugins/firmware/hooks/test_proteger_generados.py`, `plugins/hardware/hooks/test_proteger_kicad.py`; `claude -p` de A-03 y A-05 | Unitarias, sesión real | Pasa |
 | R-05 | `plugins/arnes/skills/capas/test_esqueleto.py`, `test_arnes.py`; `claude -p` de `/arnes:iniciar` (A-11) | Unitarias, sesión real | Pasa |

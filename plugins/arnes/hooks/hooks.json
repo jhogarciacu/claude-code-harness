@@ -1,5 +1,5 @@
 {
-  "description": "Núcleo del arnés: anuncia el arnés y carga el Norte del proyecto (o ofrece /arnes:iniciar si falta) al empezar la sesión, y protege el hardware (pide confirmación antes de grabar o borrar firmware y bloquea eFuses, fuses, lock bits, option bytes y OTP).",
+  "description": "Núcleo del arnés: anuncia el arnés y carga el Norte del proyecto (o ofrece /arnes:iniciar si falta) al empezar la sesión, y protege el hardware (pide confirmación antes de grabar o borrar firmware y bloquea eFuses, fuses, lock bits, option bytes y OTP), y bloquea el push a la rama principal y el commit de `.env` o llaves privadas.",
   "hooks": {
     "SessionStart": [
       {
@@ -25,6 +25,11 @@
           {
             "type": "command",
             "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/proteger_hardware.py\"",
+            "timeout": 10
+          },
+          {
+            "type": "command",
+            "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/proteger_git.py\"",
             "timeout": 10
           }
         ]

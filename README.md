@@ -90,6 +90,13 @@ Pídelos en lenguaje natural o con `@`:
 
 Orden recomendado al cerrar una tarea: **probador → verificador → simplificador → revisor**. El revisor también revisa que la tarea cite un requisito y que el cambio no se salga del alcance ni del Norte.
 
+## Hook de git
+También viene con el núcleo, así que vale en **todos** los proyectos. Claude no puede hacer dos cosas, en ningún modo; si hacen falta, las ejecutas tú:
+- **`git push` a la rama principal**, incluidos `--all`, `--mirror` y el primer push de un repo nuevo. La principal es la que indica el remoto o, si no se sabe, `main` y `master`.
+- **`git commit` con un `.env` o una llave privada.** `.env.example` y los certificados públicos sí se pueden.
+
+No ve alias de git, scripts propios ni un secreto escrito dentro de otro archivo.
+
 ## Hook de protección de hardware
 Viene con el núcleo (plugin `arnes`), así que protege en **todos** los proyectos (decisión D-2); no hay que configurar nada. Requiere `python3` (solo biblioteca estándar).
 
