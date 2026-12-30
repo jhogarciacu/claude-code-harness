@@ -1,6 +1,6 @@
 {
   "name": "firmware",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Capa firmware: reglas y revisión de firmware (datasheet, grabación segura, archivos generados, código sensible y verificación por herramienta) y confirmación antes de editar archivos generados.",
   "author": {
     "name": "jhogarciacu"

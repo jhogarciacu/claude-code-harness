@@ -4,10 +4,10 @@ Arnés de trabajo propio para Claude Code. Tiene un **núcleo** que se instala u
 
 | Plugin | Estado | Qué trae |
 |---|---|---|
-| `arnes` (el núcleo) | ✅ 0.6.2 | Arranque guiado `/arnes:iniciar` (esqueleto de proyecto con contexto, requisitos, plan y pruebas) y Norte del proyecto al abrir cada sesión; comandos `/arnes:capas` y atajos por capa; agentes probador, verificador, simplificador y revisor; protección de hardware al grabar firmware y anuncio "Arnés activo" |
-| `firmware` | ✅ 0.2.0 | Reglas y lista de revisión de firmware: datasheet, grabación segura, archivos generados, código sensible y verificación según la herramienta (ESP-IDF, PlatformIO, Zephyr, CMake/Make). Pide confirmación antes de editar archivos generados (`sdkconfig`, `.ioc`, `*.pb.c`, HAL, build) y, en CubeMX, solo fuera de `USER CODE` |
-| `hardware` | ✅ 0.5.0 | Reglas y lista de revisión de hardware: límites eléctricos y huellas con fuente, ERC/DRC y BOM con `kicad-cli`, fabricación y seguridad física. Comandos `/hardware:reglas` (reglas de JLCPCB y PCBWay en el `.kicad_dru` y ancho de pista por corriente), `/hardware:fabricar` (Gerber, taladro, posiciones, BOM y `.zip` desde un commit, con ERC y DRC antes) y `/hardware:revisar` (revisión de la placa por riesgo, con informe). Pide confirmación antes de editar a mano archivos de KiCad (`.kicad_sch`, `.kicad_pcb`, librerías, `.kicad_pro`) y salidas de fabricación |
-| `software` | ✅ 0.2.0 | Reglas y lista de revisión de software: bases de datos y migraciones, despliegue e infraestructura, secretos, automatización de procesos de la empresa, dependencias, optimización con medición y verificación según el lenguaje. Pide confirmación antes de SQL destructivo (`DROP`, `TRUNCATE`, `DELETE`/`UPDATE` sin `WHERE`), migraciones, despliegues (Terraform, kubectl, Helm, nubes y plataformas), borrar volúmenes de Docker y publicar paquetes; un simulacro (`--dry-run`, `--check`) no pregunta |
+| `arnes` (el núcleo) | ✅ 0.7.0 | Arranque guiado `/arnes:iniciar` (esqueleto de proyecto con contexto, requisitos, investigación, plan y pruebas) y Norte del proyecto al abrir cada sesión; `/arnes:tarea` y `/arnes:cerrar` para trabajar una tarea; `/arnes:capas` y atajos por capa; agentes probador, verificador, simplificador y revisor; trazabilidad con `arnes.py trazar`; protección al grabar firmware y en git, y anuncio "Arnés activo" |
+| `firmware` | ✅ 0.3.0 | Reglas y lista de revisión de firmware: datasheet, grabación segura, archivos generados, código sensible y verificación según la herramienta (ESP-IDF, PlatformIO, Zephyr, CMake/Make). Pide confirmación antes de editar archivos generados (`sdkconfig`, `.ioc`, `*.pb.c`, HAL, build), también con Bash (`sed -i`, `>`, `cp`…), y, en CubeMX, solo fuera de `USER CODE` |
+| `hardware` | ✅ 0.5.1 | Reglas y lista de revisión de hardware: límites eléctricos y huellas con fuente, ERC/DRC y BOM con `kicad-cli`, fabricación y seguridad física. Comandos `/hardware:reglas` (reglas de JLCPCB y PCBWay en el `.kicad_dru` y ancho de pista por corriente), `/hardware:fabricar` (Gerber, taladro, posiciones, BOM y `.zip` desde un commit, con ERC y DRC antes) y `/hardware:revisar` (revisión de la placa por riesgo, con informe). Pide confirmación antes de editar a mano archivos de KiCad (`.kicad_sch`, `.kicad_pcb`, librerías, `.kicad_pro`) y salidas de fabricación |
+| `software` | ✅ 0.2.1 | Reglas y lista de revisión de software: bases de datos y migraciones, despliegue e infraestructura, secretos, automatización de procesos de la empresa, dependencias, optimización con medición y verificación según el lenguaje. Pide confirmación antes de SQL destructivo (`DROP`, `TRUNCATE`, `DELETE`/`UPDATE` sin `WHERE`), migraciones, despliegues (Terraform, kubectl, Helm, nubes y plataformas), borrar volúmenes de Docker y publicar paquetes; un simulacro (`--dry-run`, `--check`) no pregunta |
 | `ia` | 🟡 esqueleto 0.1.0 (A-07) | Seguridad MCP, evals, datasets y costos |
 | `sistema` | 🟡 esqueleto 0.1.0 (A-08) | Proyecto completo: activa las cuatro capas y agrega el contrato entre capas |
 
@@ -33,9 +33,10 @@ Todo proyecto, de cliente, producto o propio, arranca con el mismo esqueleto, us
 |---|---|
 | `Docs/contexto.md` | **El corazón del proyecto.** Empieza con el **Norte**: qué es, para quién, qué problema resuelve, qué **no** es y cuándo sale bien. Después: problema, usuarios, valor, alcance (entra y no entra), restricciones, criterios de éxito y principios. En proyectos de cliente agrega la sección Cliente (con roles, sin datos personales); en productos, Producto y mercado |
 | `Docs/requisitos.md` | R-01…, con tipo, prioridad, origen y cómo se verifica |
-| `Docs/plan.md` | Fases con su hito y tareas que citan su requisito |
+| `Docs/plan.md` | Fases con su hito, tareas que citan su requisito y el cierre de cada fase contra los criterios de éxito |
 | `Docs/pruebas.md` | Niveles, comandos, convenciones y la tabla requisito → prueba |
 | `Docs/decisiones.md` | Decisiones con fecha y motivo |
+| `Docs/investigacion.md` | Fuentes de los datos técnicos (F-01…) y preguntas abiertas (P-01…): lo que no se sabe queda ahí, no se inventa |
 | `CLAUDE.md` y `.gitignore` | Reglas propias, comandos y definición de terminado, más las secciones de cada capa activa |
 
 `/arnes:iniciar` pregunta si lo tienes claro:
@@ -44,7 +45,9 @@ Todo proyecto, de cliente, producto o propio, arranca con el mismo esqueleto, us
 
 En los dos caminos recomienda capas y muestra el borrador. Solo con tu OK, `arnes.py iniciar` crea los archivos. **Nunca sobrescribe:** en un proyecto que ya tiene algo, solo crea lo que falta y lo dice.
 
-**El Norte en cada sesión:** al abrir Claude Code, el núcleo le pasa a Claude el Norte del proyecto y le recuerda que toda tarea debe servir a un requisito; si no, la anota como propuesta. Si el proyecto no tiene `Docs/contexto.md`, Claude te ofrece `/arnes:iniciar` una vez (puedes decir que no). No actúa en tu carpeta personal, en `/` ni en el repo del arnés.
+**El Norte en cada sesión:** al abrir Claude Code, el núcleo le pasa a Claude el Norte del proyecto y le recuerda que toda tarea debe servir a un requisito; si no, la anota como propuesta. Si el proyecto no tiene `Docs/contexto.md`, Claude te ofrece `/arnes:iniciar` una vez (puedes decir que no). No actúa en tu carpeta personal ni en `/`; en el repo del arnés pasa su Norte, pero no ofrece arrancarlo.
+
+**Proyectos de antes de la 0.7.0:** `/arnes:capas` avisa que falta `Docs/investigacion.md` y te ofrece crearlo.
 
 ## Elegir las capas de un proyecto: `/arnes:…`
 Abre la carpeta del proyecto con Claude Code (`code .` o `claude`), **acepta que confías en ella** y escribe `/arnes` en el chat. Aparecen estos comandos:
@@ -78,6 +81,10 @@ Las capas quedan anotadas en el `.claude/settings.json` del proyecto, que se ver
 ## Trabajar una tarea: `/arnes:tarea` y `/arnes:cerrar`
 - **`/arnes:tarea T-03`** busca la tarea en `Docs/plan.md` (y su detalle en `Docs/tareas.md`, si existe), explica qué se va a hacer (archivos, enfoque, dependencias y riesgos) y **espera tu OK**. Con el OK crea la rama `T-03/<descripción>` (en un sprint se queda en la rama del sprint) y marca la tarea "En curso".
 - **`/arnes:cerrar`** cierra la tarea de la rama actual con la definición de terminado del proyecto: probador → verificador → simplificador → revisor. Las propuestas del simplificador se aplican solo con tu OK, y si cambiaron algo **vuelve a pasar el verificador**. Anota qué se verificó y qué no, deja la tarea "Hecha, falta el commit" y pregunta si se hace el commit; nunca hace push.
+
+**Al cerrar la última tarea de una fase**, compara el hito y los criterios de éxito con lo que de verdad se midió y lo anota en el plan. Lo que no se midió queda «sin medir», nunca como cumplido.
+
+**Trazabilidad:** `/arnes:cerrar` ejecuta `arnes.py trazar`, que informa los IDs citados que no existen y los requisitos sin prueba. También puedes pedirlo en cualquier momento ("revisa la trazabilidad"). Solo informa.
 
 El estado de la tarea lo cambia `arnes.py tarea <ID> --estado "<texto>"`, que toca solo esa celda del plan.
 
@@ -160,4 +167,5 @@ El arnés usa el mismo esqueleto que exige a los proyectos:
 | [Docs/tareas.md](Docs/tareas.md) | Todas las tareas en un archivo: qué se construye, verificación prevista y cierre |
 | [Docs/pruebas.md](Docs/pruebas.md) | Niveles de prueba, convenciones y la tabla requisito → prueba |
 | [Docs/decisiones.md](Docs/decisiones.md) | Decisiones con fecha y motivo |
+| [Docs/investigacion.md](Docs/investigacion.md) | Fuentes de los datos técnicos y preguntas abiertas |
 | [Docs/arquitectura.md](Docs/arquitectura.md) | Cómo está hecho el arnés y cómo llegan las reglas a Claude |

@@ -4,7 +4,7 @@
      Docs/tareas.md. Toda tarea cita el requisito de Docs/requisitos.md al que sirve; una idea que no sirve
      a ninguno va a "Propuestas" y se discute contra el Norte de Docs/contexto.md antes de entrar. -->
 
-**Documentos:** [contexto](contexto.md) (Norte) · [requisitos](requisitos.md) · [pruebas](pruebas.md) · [decisiones](decisiones.md) · [arquitectura](arquitectura.md) · [tareas](tareas.md)
+**Documentos:** [contexto](contexto.md) (Norte) · [requisitos](requisitos.md) · [pruebas](pruebas.md) · [decisiones](decisiones.md) · [investigacion](investigacion.md) · [arquitectura](arquitectura.md) · [tareas](tareas.md)
 
 ## Fases
 | Fase | Objetivo | Hito (cómo se sabe que terminó) | Requisitos | Estado |
@@ -51,7 +51,7 @@
 ## Propuestas (sin aprobar)
 > **Agrupadas en el sprint [S-1](tareas.md#s-1) (2026-12-03):** las que no dependen del piloto. Si se aprueba S-1, se tachan aquí al cerrar cada ítem.
 
-- **Ecosistema del arnés (pedida por el responsable, 2026-12-02):** núcleo con cuatro pilares (gobierno, gestión, calidad y protección), investigación y trazabilidad en el esqueleto, `software` ampliado con bases de datos y despliegue, capa nueva `automatizacion` y `sistema` solo como contrato. Diseño completo en [A-14](tareas.md#a-14).
+- ~~**Ecosistema del arnés (pedida por el responsable, 2026-12-02):** núcleo con cuatro pilares (gobierno, gestión, calidad y protección), investigación y trazabilidad en el esqueleto, `software` ampliado con bases de datos y despliegue, capa nueva `automatizacion` y `sistema` solo como contrato. Diseño completo en [A-14](tareas.md#a-14).~~ Hecha en S-1 (S1-13 a S1-17); las capas, en sus tareas.
 - ~~**Estrategia de pruebas estandarizada (pedida por el responsable, 2026-11-26):** un agente `probador` que diseña y escribe las pruebas de cada tarea; una plantilla `Docs/pruebas.md` con los niveles, los comandos, las convenciones de pruebas robustas y la matriz requisito → prueba; y una sección de pruebas por capa. Propuesta detallada en la conversación; pendiente de aprobar como A-09.~~ Absorbida por A-11 (2026-11-27).
 - **R-03 no describe `/hardware:revisar` (revisor de A-17b, 2026-12-30):** habla de citar fuentes, no de revisar una placa. Opción: un requisito nuevo, "La capa hardware revisa una placa por riesgo, con evidencia por punto y un dictamen que no la aprueba". El ID se asigna al aprobarlo.
 - ~~**Modo automático y grabación:** en modo automático, la confirmación del hook al grabar firmware se resuelve sola. Opción: que el hook detecte el modo (`permission_mode` en la entrada del hook) y, en modo automático, bloquee la grabación en vez de pedir confirmación. Lo decide el responsable.~~ Hecha en S1-05.
@@ -70,7 +70,7 @@
 
 - ~~**`test_fabricar` en rojo (encontrado en A-06, 2026-12-04):** falla `assertIn("lib_footprint_issues", resumen)`: con `kicad-cli` 10.0.8, el DRC del demo `pic_programmer` ya no reporta huellas de librería faltantes (solo 13 `silk_over_copper`). Falla igual sobre el commit de A-13, así que es previa a A-06. Probablemente cambió la instalación de KiCad o sus librerías; hay que revisar la prueba, no el código. Mientras tanto, `./pruebas.sh` no queda en verde.~~ Resuelta en [A-16](tareas.md#a-16) (2026-12-06).
 - ~~**Requisito para `pruebas.sh` (encontrado en A-16):** R-12 habla de la estructura del arnés, y `herramientas/test_pruebas_sh.py` prueba otra cosa: que `pruebas.sh` informe todos los fallos. Opción: ampliar R-12 o crear un requisito para la verificación misma. Cambia el contexto, así que necesita el OK del responsable.~~ Resuelta (2026-12-09): el responsable amplió R-12.
-- **Norte del propio arnés al abrir la sesión (encontrado en A-13):** `hooks/contexto.py` no actúa en el repo del arnés, así que aquí no inyecta el Norte, aunque el repo ya tiene `Docs/contexto.md`. Hoy lo cubre el `CLAUDE.md` del repo, que remite al contexto. Opción: excluir el repo solo de la oferta de `/arnes:iniciar` y sí inyectar su Norte.
+- ~~**Norte del propio arnés al abrir la sesión (encontrado en A-13):** `hooks/contexto.py` no actúa en el repo del arnés, así que aquí no inyecta el Norte, aunque el repo ya tiene `Docs/contexto.md`. Hoy lo cubre el `CLAUDE.md` del repo, que remite al contexto. Opción: excluir el repo solo de la oferta de `/arnes:iniciar` y sí inyectar su Norte.~~ Hecha en S1-16.
 
 ### Revisión del rumbo del arnés (2026-12-02)
 Salen de una revisión completa del repo pedida por el responsable. Orden acordado: **primero se termina A-11** y después se decide cuáles de estas pasan a tarea. Van ordenadas por impacto.

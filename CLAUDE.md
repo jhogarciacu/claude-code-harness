@@ -22,6 +22,7 @@ El arnés de Claude Code del responsable: un núcleo (`plugins/arnes`) instalado
 ## Comandos
 - Pruebas, estructura, lint, formato y sintaxis: `./pruebas.sh`
 - Validar con Claude Code: `claude plugin validate .` y `claude plugin validate plugins/<plugin>`
+- Trazabilidad (IDs rotos y requisitos sin prueba): `python3 plugins/arnes/skills/capas/arnes.py trazar`
 - Una prueba suelta: `python3 -m unittest discover -s <carpeta del test>`
 - Lint y formato (`ruff`, solo para desarrollar): los comprueba `./pruebas.sh`. Para arreglarlos: `uvx ruff@0.17.8 check --fix .` y `uvx ruff@0.17.8 format .`. La versión se cambia a la vez en `ruff.toml`, `pruebas.sh` y aquí.
 

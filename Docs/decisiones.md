@@ -12,6 +12,9 @@ Propuestas al planear A-02 a A-08; el arnés está construido sobre ellas.
 ## Registro
 | Fecha | Decisión | Motivo |
 |---|---|---|
+| 2026-12-30 | S1-13: las preguntas abiertas llevan ID `P-01` y las fuentes `F-01`, con dos cifras; las fases siguen con una (`F-1`) | Es la forma que ya traían las plantillas: no obliga a cambiar los planes existentes |
+| 2026-12-30 | S1-14: `trazar` termina con 0 aunque encuentre algo, y también mira los IDs `A-`, `H-` y `P-`, que las plantillas escriben | A-14 pide que informe sin bloquear. Un proyecto recién creado siempre tiene requisitos sin prueba |
+| 2026-12-30 | S1-15: el cierre de fase es una tabla en el plan y un paso de `/arnes:cerrar`; con un criterio sin cumplir la fase sigue abierta y decide el responsable | Antes, una fase terminaba al acabarse sus tareas, sin comprobar nada |
 | 2026-12-30 | S1-08: un `.pem` o `.key` se bloquea solo si contiene una llave privada, y también se bloquea el primer push de un repo nuevo a `main` | Un certificado público se puede versionar. Con el repo nuevo no hay forma segura de distinguirlo desde el comando, y es un solo push a mano. Criterio mío |
 | 2026-12-30 | S1-07: la detección por Bash va en el hook de la capa `firmware`, no en el del núcleo. En Bash no pregunta por carpetas de compilación, por borrar ni por escribir fuera del proyecto | Así solo actúa donde hay archivos generados de firmware. Guardar un log en `build/` o borrar `sdkconfig` para regenerarlo es trabajo normal. Criterio mío |
 | 2026-12-30 | S1-05: grabar se bloquea en `auto`, y también en `bypassPermissions` y `dontAsk` | El responsable aprobó bloquear en modo automático. En los otros dos tampoco hay quien confirme. Incluirlos es criterio mío |

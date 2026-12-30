@@ -6,7 +6,7 @@
 
 ## Norte
 - **Tipo:** Propio, en construcción (herramienta interna del emprendimiento)
-- **Qué es:** Un arnés para Claude Code: reglas, comandos, agentes y hooks que se activan por capas (firmware, hardware, software, ia, sistema) en cada proyecto.
+- **Qué es:** Un arnés para Claude Code: el ecosistema de trabajo del emprendimiento. Un núcleo común a todo proyecto (gobierno, gestión, calidad y protección) y capas que se activan en cada uno (firmware, hardware, software, ia, sistema).
 - **Para quién:** El responsable y su emprendimiento, en proyectos propios y de clientes de electrónica de punta a punta (placa, firmware, software, datos e IA); y quien entre después al equipo.
 - **Problema que resuelve:** Sin reglas, Claude Code inventa datos técnicos, toca lo irreversible, deja que el proyecto se desvíe y da por verificado lo que no ejecutó.
 - **Qué NO es:** Un framework de código para los proyectos, un reemplazo del ingeniero (lo físico e irreversible lo hace el responsable) ni una herramienta para otros asistentes distintos de Claude Code.
@@ -31,8 +31,8 @@ Un solo arnés que cada proyecto activa por capas. Carga solo las reglas que el 
 ## Alcance
 ### Entra
 - Núcleo instalado una vez por computador: reglas generales, comandos `/arnes:…`, agentes de cierre (probador, verificador, simplificador, revisor) y hooks de protección.
-- Capas activables por proyecto: `firmware`, `hardware`, `software`, `ia` y `sistema` (el contrato entre capas).
-- El esqueleto de proyecto y el arranque guiado (`/arnes:iniciar`).
+- Capas activables por proyecto: `firmware`, `hardware`, `software` (incluye bases de datos, despliegue y automatización de procesos de la empresa), `ia` y `sistema` (el contrato entre capas). Una capa `automatizacion` (industrial: PLC, SCADA) entra solo cuando haya un proyecto real que la pida.
+- El esqueleto de proyecto, con sus fuentes y preguntas abiertas, el arranque guiado (`/arnes:iniciar`) y la comprobación de la trazabilidad (`arnes.py trazar`).
 - Herramientas de capa probadas en casos reales, como `/hardware:reglas` y `/hardware:fabricar`.
 - Un proyecto piloto que pruebe el arnés de punta a punta.
 
@@ -69,5 +69,6 @@ Un solo arnés que cada proyecto activa por capas. Carga solo las reglas que el 
 ## Historial del contexto
 | Fecha | Cambio | Motivo |
 |---|---|---|
+| 2026-12-30 | "Qué es" y las capas describen el ecosistema: núcleo con cuatro pilares, `software` ampliado y `automatizacion` en espera de un caso real. El resto del Norte no cambia | S1-17, aprobado con A-14 el 2026-12-09 |
 | 2026-12-09 | Aprobados el sprint S-1 y A-14; R-12 se amplía a la verificación del repo. El Norte no cambia; "Qué es" y las capas se actualizan en S1-17 | Decisión del responsable |
 | 2026-12-02 | Contexto inicial: Norte con las respuestas del responsable (para quién, qué no es); el resto se sacó del README y del plan | A-13: el arnés usa su propio esqueleto |

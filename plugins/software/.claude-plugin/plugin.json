@@ -1,6 +1,6 @@
 {
   "name": "software",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Capa software: bases de datos y migraciones, despliegue, secretos, procesos de empresa, optimización con medición y portabilidad.",
   "author": {
     "name": "jhogarciacu"
