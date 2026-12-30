@@ -84,6 +84,31 @@ class PruebasValidar(unittest.TestCase):
         self.assertNotIn("Alcance: entra", pendientes)
         self.assertFalse(any(p.startswith("Cliente") for p in pendientes))
 
+    def test_r15_fuentes_y_preguntas(self):
+        datos = copy.deepcopy(PROPIO)
+        datos["fuentes"] = [{"documento": "Datasheet SHT31", "version": "Rev. 7", "para_que": "Precisión"}]
+        datos["preguntas"] = [
+            {"pregunta": "¿Qué válvula?", "bloquea": "R-01", "como_se_resuelve": "Comparar 3"},
+            {"pregunta": "¿Caudal | presión?"},
+        ]
+        b, pendientes = esqueleto.validar(datos)
+        self.assertFalse({"Fuentes", "Preguntas abiertas"} & set(pendientes))
+        v = esqueleto.valores_de_borrador(b, "ninguna", lambda n, x: "", HOY)
+        self.assertEqual(v["fuentes"], "| F-01 | Datasheet SHT31 | Rev. 7 | ... | Precisión |")
+        self.assertEqual(
+            v["preguntas"].splitlines(),
+            [
+                "| P-01 | ¿Qué válvula? | R-01 | Comparar 3 | Abierta |",
+                "| P-02 | ¿Caudal \\| presión? | ... | ... | Abierta |",
+            ],
+        )
+        datos["preguntas"][0]["bloquea"] = "R-09"
+        self.assertIn("preguntas #1.bloquea: R-09 no existe", self.errores(datos))
+
+    def test_r15_sin_investigacion_no_es_pendiente(self):
+        _, pendientes = esqueleto.validar(copy.deepcopy(PROPIO))
+        self.assertFalse({"Fuentes", "Preguntas abiertas"} & set(pendientes))
+
     def test_obligatorios_juntos(self):
         mensaje = self.errores({"tipo": "otro", "norte": {"para_quien": "x"}})
         for parte in (

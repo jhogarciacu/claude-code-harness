@@ -44,9 +44,13 @@ OPCIONALES = {
     "principios": ("lista", "Principios no negociables"),
     "requisitos": (("requisito", "tipo", "prioridad", "origen", "verificacion"), "Requisitos"),
     "fases": (("objetivo", "hito", "requisitos"), "Fases"),
+    "fuentes": (("documento", "version", "seccion", "para_que"), "Fuentes"),
+    "preguntas": (("pregunta", "bloquea", "como_se_resuelve"), "Preguntas abiertas"),
     "cliente": ("objeto", "Cliente"),
     "producto": ("objeto", "Producto y mercado"),
 }
+# Si faltan no son un pendiente: las capas pueden ser ninguna, y la investigación empieza vacía.
+SIN_PENDIENTE = {"capas", "fuentes", "preguntas"}
 ALCANCE = {"entra": "Alcance: entra", "no_entra": "Alcance: no entra"}
 CLIENTE = {
     "cliente": ("texto", "Cliente"),
@@ -232,6 +236,8 @@ def _comprobar_referencias(b: dict, errores: list[str]) -> None:
                 errores.append(f"fases #{i}.requisitos: «{ref}» no es un ID de requisito (R-01…)")
             else:
                 revisar(ref, f"fases #{i}.requisitos", "R")
+    for i, fila in enumerate(b.get("preguntas") or [], 1):
+        revisar(fila["bloquea"], f"preguntas #{i}.bloquea")
     for i, fila in enumerate((b.get("cliente") or {}).get("entregables") or [], 1):
         revisar(fila["aceptacion"], f"cliente.entregables #{i}.aceptacion")
 
@@ -241,7 +247,7 @@ def pendientes(b: dict) -> list[str]:
     faltan = [
         etiqueta
         for clave, (forma, etiqueta) in OPCIONALES.items()
-        if clave != "capas" and forma != "objeto" and not b.get(clave)
+        if clave not in SIN_PENDIENTE and forma != "objeto" and not b.get(clave)
     ]
     alcance = b.get("alcance") or {}
     faltan += [etiqueta for clave, etiqueta in ALCANCE.items() if not alcance.get(clave)]
@@ -280,6 +286,8 @@ def valores_por_defecto(nombre: str, descripcion: str, capas: str) -> dict[str, 
         "fases": _fila("F-1", "", "", "R-01"),
         "matriz": _fila("R-01", "", "Unitarias", "Pendiente"),
         "decisiones": "",
+        "fuentes": _fila("F-01", "", "", "", ""),
+        "preguntas": _fila("P-01", "", "", "", "Abierta"),
     }
 
 
@@ -326,6 +334,16 @@ def valores_de_borrador(b: dict, capas: str, fragmento, hoy: str) -> dict[str, s
         v["fases"] = "\n".join(
             _fila(f"F-{i}", f["objetivo"] or "", f["hito"] or "", ", ".join(f["requisitos"] or []))
             for i, f in enumerate(b["fases"], 1)
+        )
+    if b.get("fuentes"):
+        v["fuentes"] = "\n".join(
+            _fila(_id("F", i), f["documento"], f["version"], f["seccion"], f["para_que"])
+            for i, f in enumerate(b["fuentes"], 1)
+        )
+    if b.get("preguntas"):
+        v["preguntas"] = "\n".join(
+            _fila(_id("P", i), p["pregunta"], p["bloquea"], p["como_se_resuelve"], "Abierta")
+            for i, p in enumerate(b["preguntas"], 1)
         )
     if b["tipo"] == "cliente":
         c = b.get("cliente") or {}

@@ -7,6 +7,7 @@ $descripcion
 ## Contexto del proyecto
 - El corazón del proyecto está en `Docs/contexto.md`; su bloque **Norte** dice qué es, para quién y qué **no** es. Se lee antes de planear o proponer algo.
 - Toda tarea de `Docs/plan.md` cita el requisito de `Docs/requisitos.md` al que sirve. Si una idea no sirve a ninguno, o choca con el Norte o con lo que no entra en el alcance, se avisa y va a "Propuestas"; no se hace.
+- Un dato técnico o una decisión cita su fuente (`F-01`) de `Docs/investigacion.md`. Lo que no se sabe va ahí como pregunta abierta: no se inventa.
 - El contexto solo cambia con el OK del responsable, y el cambio se anota en su historial y en `Docs/decisiones.md`.
 
 ## Reglas propias del proyecto

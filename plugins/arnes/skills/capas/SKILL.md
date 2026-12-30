@@ -42,7 +42,7 @@ Si `estado` dice **"Sin esqueleto de proyecto"**, pregunta (selección única) c
 - **Plantillas vacías**: crea los archivos por llenar, como se explica abajo.
 - **Nada por ahora.**
 
-Si falta solo `CLAUDE.md` o `.gitignore`, o si eligió "Plantillas vacías", pregunta si se crean desde las plantillas del arnés. Si dice que sí, pide en una línea el nombre y una descripción corta del proyecto y ejecuta:
+Si faltan solo `CLAUDE.md`, `.gitignore` o algún `Docs/*.md` distinto de `Docs/contexto.md`, o si eligió "Plantillas vacías", pregunta si se crean desde las plantillas del arnés. Si dice que sí, pide en una línea el nombre y una descripción corta del proyecto y ejecuta:
 
 `ARNES preparar <capas activas> --nombre "<nombre>" --descripcion "<descripción>"`
 

@@ -1,6 +1,6 @@
 ---
 name: iniciar
-description: "Arranque guiado de un proyecto con el arnés: define con el usuario el Norte (qué es, para quién, qué no es, cómo se sabe que salió bien), el alcance, los requisitos y las capas, y crea el esqueleto (Docs/contexto.md, requisitos, plan, pruebas, decisiones, CLAUDE.md y .gitignore) sin sobrescribir nada. Úsalo cuando el usuario escriba /arnes:iniciar, acepte arrancar el proyecto cuando el arnés lo ofrece, o pida definir o arrancar un proyecto nuevo."
+description: "Arranque guiado de un proyecto con el arnés: define con el usuario el Norte (qué es, para quién, qué no es, cómo se sabe que salió bien), el alcance, los requisitos y las capas, y crea el esqueleto (Docs/contexto.md, requisitos, plan, pruebas, decisiones, investigación, CLAUDE.md y .gitignore) sin sobrescribir nada. Úsalo cuando el usuario escriba /arnes:iniciar, acepte arrancar el proyecto cuando el arnés lo ofrece, o pida definir o arrancar un proyecto nuevo."
 ---
 
 # /arnes:iniciar: arranque guiado del proyecto
@@ -41,6 +41,7 @@ En cada etapa resume en una línea lo acordado antes de pasar a la siguiente. Si
 
 ## 4. Requisitos, fases y capas
 - **Requisitos** (R-01…): sácalos de los criterios de éxito y del alcance; cada uno con tipo, prioridad, origen (`E-01`, alcance o `A-01` del cliente) y **cómo se verifica**. Un requisito sin verificación no está listo: pregunta cómo se comprobaría.
+- **Preguntas abiertas:** lo que todavía no se sabe y hace falta (un componente por elegir, una norma por confirmar, los límites de una API, una medida por tomar) va en `preguntas`, con qué bloquea y cómo se resuelve. No lo respondas de memoria ni lo escondas en un requisito. Los documentos que el usuario ya tiene (datasheet, norma, contrato) van en `fuentes`, con su versión; si no sabe la versión, queda pendiente.
 - **Fases:** dos o tres, cada una con un hito comprobable y los requisitos que cubre.
 - **Capas:** recomienda las que el proyecto necesita, en una línea cada una, y deja que el usuario decida: `firmware` (código de microcontrolador), `hardware` (esquemático y PCB en KiCad), `software` (programas de host, servicios, optimización), `ia` (modelos, MCP, evals) o `sistema` (todas, más el contrato entre capas). Ninguna capa también vale.
 - **Cliente:** solo roles ("jefe de operaciones"), nunca nombres de personas, correos ni teléfonos. `arnes.py` rechaza correos y teléfonos en todo el borrador; los nombres no los puede detectar: es tu responsabilidad.
@@ -49,7 +50,7 @@ En cada etapa resume en una línea lo acordado antes de pasar a la siguiente. Si
 1. Crea un archivo temporal con `mktemp --suffix=.json` (fuera del proyecto) y escribe ahí el borrador (sección 6). Puede llevar datos del cliente: **bórralo siempre al terminar**, también si no hay OK o el usuario cancela.
 2. Ejecuta `ARNES iniciar --datos <archivo>`. **No escribe nada:** valida y muestra qué crearía y qué queda pendiente.
    - Si termina con `✗ el borrador tiene problemas`, son errores **tuyos al armar el JSON**: corrígelos y repite. Si falta un dato del usuario, pregúntaselo.
-3. Muestra el borrador al usuario de forma legible: el **Norte** completo, el alcance (entra y no entra), los requisitos y las capas, más la lista de pendientes. Pide el OK explícito.
+3. Muestra el borrador al usuario de forma legible: el **Norte** completo, el alcance (entra y no entra), los requisitos, las preguntas abiertas y las capas, más la lista de pendientes. Pide el OK explícito.
 4. Con el OK, ejecuta `ARNES iniciar --datos <archivo> --escribir` y muestra el resultado. Borra el archivo temporal.
    - Si informa `Ya existía (no se tocó)`, dilo: esos archivos no recibieron el borrador.
    - Si informa líneas `Falta:` (secciones de capa o líneas de `.gitignore` que les faltan a archivos que ya existían), pregunta si se agregan; solo con el OK ejecuta `ARNES completar <capas activas>`.
@@ -71,6 +72,8 @@ Obligatorio: `nombre`, `descripcion` (una línea), `tipo` (`cliente`, `producto`
   "requisitos": [{"requisito": "...", "tipo": "Funcional|No funcional|Restricción",
                   "prioridad": "Debe|Debería|Puede", "origen": "E-01", "verificacion": "..."}],
   "fases": [{"objetivo": "...", "hito": "...", "requisitos": ["R-01"]}],
+  "fuentes": [{"documento": "...", "version": "...", "seccion": "...", "para_que": "..."}],
+  "preguntas": [{"pregunta": "...", "bloquea": "R-01", "como_se_resuelve": "..."}],
   "cliente": {"cliente": "...", "aprueba": "rol", "alcance_contratado": "...", "fechas": "...",
               "entregables": [{"entregable": "...", "fecha": "...", "aceptacion": "A-01"}],
               "aceptacion": [{"criterio": "...", "verificacion": "..."}]},
@@ -83,4 +86,5 @@ Obligatorio: `nombre`, `descripcion` (una línea), `tipo` (`cliente`, `producto`
 Resumen corto:
 - archivos creados y pendientes que quedaron en `...`;
 - capas activas; si cambiaron: **"Abre una conversación nueva para que las capas carguen."**
+- preguntas abiertas que bloquean la primera fase, si las hay (están en `Docs/investigacion.md`);
 - siguiente paso: llenar los **Comandos** del `CLAUDE.md` (compilar, pruebas, lint) y los niveles de `Docs/pruebas.md`, y planear la primera tarea en `Docs/plan.md` citando su requisito.

@@ -58,7 +58,7 @@ SISTEMA = "sistema"
 NINGUNA = "ninguna"
 AQUI = os.path.dirname(os.path.abspath(__file__))
 PLANTILLAS = os.path.join(AQUI, "plantillas")
-DOCS = ("contexto.md", "requisitos.md", "plan.md", "pruebas.md", "decisiones.md")
+DOCS = ("contexto.md", "requisitos.md", "plan.md", "pruebas.md", "decisiones.md", "investigacion.md")
 CONOCIDOS = os.path.expanduser("~/.claude/plugins/known_marketplaces.json")
 NO_REGISTRADO = f"el marketplace {MARKETPLACE} no está registrado en este computador"
 
@@ -392,8 +392,10 @@ def _imprimir_estado(proyecto: str, raiz: str) -> None:
             f"en esta carpeta: claude plugin install <capa>@{MARKETPLACE} --scope project"
         )
     faltan = [f for f in ("CLAUDE.md", ".gitignore", "Docs") if not os.path.exists(os.path.join(proyecto, f))]
-    if "Docs" not in faltan and not os.path.exists(os.path.join(proyecto, "Docs", "contexto.md")):
-        faltan.append("Docs/contexto.md")
+    if "Docs" not in faltan:
+        faltan_docs = [f"Docs/{d}" for d in DOCS if not os.path.exists(os.path.join(proyecto, "Docs", d))]
+        # Sin contexto no hay esqueleto: basta decir eso. Con contexto, falta lo que se agregó después.
+        faltan += ["Docs/contexto.md"] if "Docs/contexto.md" in faltan_docs else faltan_docs
     if faltan:
         print("Faltan en el proyecto: " + ", ".join(faltan))
     secciones, lineas = faltantes(proyecto, activas)

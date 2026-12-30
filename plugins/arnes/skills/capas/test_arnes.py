@@ -442,6 +442,22 @@ class PruebasCLI(Base):
                     f.write(linea + "\n")
                 self.assertNotIn("fabricacion/", arnes.faltantes(self.proyecto, ["hardware"])[1])
 
+    def test_r15_proyecto_sin_investigacion(self):
+        """Un proyecto anterior a S1-13: estado lo dice y preparar crea solo lo que falta."""
+        self.correr("preparar", "ninguna", "--nombre", "x")
+        investigacion = os.path.join(self.proyecto, "Docs", "investigacion.md")
+        with open(investigacion, encoding="utf-8") as f:
+            self.assertIn("| P-01 | ... | ... | ... | Abierta |", f.read())
+        os.remove(investigacion)
+        salida = self.correr("estado")[1]
+        self.assertIn("Faltan en el proyecto: Docs/investigacion.md\n", salida)
+        self.assertNotIn("/arnes:iniciar", salida)
+        salida = self.correr("preparar", "ninguna")[1]
+        self.assertEqual([x for x in salida.splitlines() if x.startswith("Creado")], ["Creado: Docs/investigacion.md"])
+        os.remove(investigacion)
+        os.remove(os.path.join(self.proyecto, "Docs", "contexto.md"))
+        self.assertIn("Faltan en el proyecto: Docs/contexto.md\n", self.correr("estado")[1])
+
     def test_error_sin_traceback(self):
         codigo, _, errores = self.correr("aplicar", "fpga")
         self.assertEqual(codigo, 1)
