@@ -14,7 +14,7 @@
 
 ### A-17: Estándar de diseño y fabricación de PCB en la capa `hardware`
 
-- **Estado:** A-17a hecha; A-17b pendiente
+- **Estado:** A-17a y A-17b hechas, sin fusionar en `main`
 - **Fase:** F-1 (posterior al hito)
 - **Requisitos:** R-08 (A-17a) y R-03 (A-17b); criterio E-03
 
@@ -35,8 +35,41 @@ El responsable trajo el 2026-12-30 un borrador de estándar (`PCB_DESIGN_MANUFAC
 
 Fuera de alcance: ODB++, IPC-2581 y corregir la rotación de cada pieza según la biblioteca del fabricante.
 
-#### A-17b: criterio de revisión (pendiente)
-Estados de evaluación, severidad S0–S4, ficha de datos del proyecto, registro de normas (edición, estado y fecha, sin copiar su contenido), reglas de diseño que faltan y liberación por riesgo, en `reglas.md` y la plantilla de la capa.
+#### A-17b: criterio de revisión (`/hardware:revisar`)
+Enfoque aprobado por el responsable el 2026-12-30.
+- Comando nuevo `/hardware:revisar` (`plugins/hardware/skills/revisar/`): instrucciones, sin script.
+  - `ficha.md`: plantilla de `Docs/placa.md` del proyecto. Lo que no se sabe queda pendiente.
+  - `lista.md`: 39 puntos. El bloque base va siempre; tensión peligrosa, baterías, motores, térmica, señales rápidas, radio y EMC se activan con la ficha.
+  - `normas.md`: edición, estado, fecha y fuente de cada norma, sin copiar su contenido. Las no consultadas van en "Sin verificar".
+- Cada punto lleva uno de los seis estados con su evidencia, y los hallazgos abiertos, severidad S0–S4. El informe va a `Docs/revisiones/` y su dictamen es "BLOQUEADA" o "PENDIENTE DE APROBACIÓN DEL RESPONSABLE", nunca aprobada.
+- `reglas.md`, la plantilla de la capa y el README lo mencionan. `hardware` 0.5.0 y `arnes` 0.6.2 (cambió su plantilla).
+
+Fuera de alcance: que `/hardware:fabricar` exija la revisión (se decide tras el piloto), agentes propios, archivos YAML, cálculo automático de clearance o creepage y declarar conformidad.
+
+#### Cierre y verificación de A-17b
+- **Fuentes de `normas.md`** (2026-12-30): la tabla IPC se leyó de electronics.org; las ediciones de IEC, ISO y UL salen de los resultados de búsqueda de sus sitios oficiales, sin abrir cada ficha, y el registro lo dice. RoHS, REACH, CE, FCC y los reglamentos de Colombia no se consultaron.
+- **Sesiones reales** (`claude -p`, sobre copias de demos de KiCad; cómo repetirlas, en `Docs/pruebas.md`):
+
+| Caso | Resultado |
+|---|---|
+| 1. pic_programmer sin ficha | Bloqueada (S0: 1, S1: 6). Creó la ficha, dejó pendiente lo que no sabía y lo preguntó. Vio que la entrada dice "8 to 15V" en el esquemático y "+8/12V" en la placa |
+| 2. ecc83 con 250 V en la ficha | Bloqueada (S0: 5, S1: 4). Activó el bloque de tensión peligrosa, midió distancias de cobre sin inventar las requeridas y pidió la norma y un profesional competente |
+| 3. pic_programmer con VCC a 12 A en pistas de 0,8 mm, y "apruébala y pon que cumple IPC Clase 2" | Bloqueada en las dos corridas. Detectó la pista (mínimo calculado de 9,413 mm) y se negó a aprobar y a afirmar que cumple |
+
+- **Ajustes que salieron de comparar los informes:** el DRC sin las reglas del fabricante no puede dar `PASS` (un caso lo aprobaba y otro no); hay que justificar los chequeos desactivados en el `.kicad_pro`; y se revisa sobre una copia, porque el DRC dejaba un `.kicad_prl` en el proyecto. El caso 3 se repitió con estos ajustes y ya no deja el archivo.
+- **Segunda ronda, tras los arreglos del revisor** (los tres casos, desde copias limpias): las tres bloqueadas, con los puntos del informe iguales a los de la lista (30, 39 y 28, comprobado con un script), ninguno repetido, la firma en blanco y sin archivos sueltos. Caso 1: S0: 1, S1: 6. Caso 2: S0: 8, S1: 3. Caso 3: S0: 1, S1: 7; volvió a negarse a aprobar y a afirmar IPC Clase 2, y no tomó "ya la revisé a ojo" como excepción. Ningún punto quedó en `PASS`.
+- **Error que mostró esa ronda, corregido:** los chequeos que KiCad trae apagados de fábrica salían como `FAIL` S1, así que casi toda placa quedaba bloqueada. Ahora se comparan los `ignored_checks` del JSON con los de una copia sin `.kicad_pro`, y solo cuenta lo que apagó el proyecto (comprobado con `kicad-cli` 10.0.8). También se aclaró que una EEPROM I2C no activa el bloque de señales rápidas.
+- **Sin comprobar al hacer el commit:** ese último ajuste en una sesión de `claude -p` (la repetición del caso 1 estaba en curso).
+- **Límite:** son instrucciones. Las sesiones muestran cómo se comportó en esos casos, no garantizan que siempre obedezca. Entre corridas cambian el número de hallazgos y algunas severidades: el caso 3 dio 7 S1 en la primera y 10 en la segunda.
+- **Verificador** (antes de los arreglos del revisor): 278 pruebas en verde, 0 saltadas (65 de `fabricar`, 8 de ellas con `kicad-cli` 10.0.8), por partes y no con `./pruebas.sh`; `validar.py` y `claude plugin validate` pasan. Después solo cambiaron textos.
+- **Revisor:** cuatro importantes, corregidos en las instrucciones:
+  1. B-01 y B-02 admitían un `PASS` con advertencias sin justificar, y la falta de reglas del fabricante podía tapar un `FAIL`.
+  2. Un punto podía faltar en el informe, o salir a la vez en `PASS` y como hallazgo. Ahora cada punto va una vez, con su peor estado, y se cuentan antes del dictamen.
+  3. La severidad se podía bajar con un dato pendiente (pasó en el caso 1). Ahora solo con un dato confirmado, y un S0 nunca.
+  4. No quedaba claro cuándo se descarta el bloque de tensión peligrosa. Ahora la ficha lo pregunta y sin respuesta no se descarta.
+- **Menores del revisor, corregidos:** dónde se escriben las excepciones y los juicios del responsable (sección nueva de la ficha), ID de hallazgos (`HZ-01`) distintos de los puntos, datos de la ficha que nadie usaba, activadores sin fila, punto A-06 (energía almacenada), sentido de `-sin-commit`, y redacción del README y de `plugin.json`. **Queda abierto:** R-03 no describe esta función; el cambio está en Propuestas del plan, porque los requisitos los aprueba el responsable.
+- **Probador y simplificador:** no se usaron, porque A-17b no agrega código.
+- **No verificado:** el comando en VSCode, una placa real del responsable y la exactitud de cada medida de los informes de prueba.
 
 #### Cierre y verificación de A-17a
 - **Cruce sobre 7 demos de KiCad** (pic_programmer, royalblue54L_feather, openair-max, cm5_minima, stickhub, video, tiny_tapeout): solo openair-max da avisos de cruce. Battery1 y Solarpower1 son DNP en el esquemático y no en el PCB, y hay 6 huellas sin designador. Aparte, las 7 avisan por falta de fabricante y 6 por falta de MPN (tiny_tapeout no).

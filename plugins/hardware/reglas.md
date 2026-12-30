@@ -23,6 +23,11 @@
 - **ERC y DRC en verde no prueban que el circuito funcione.** Lo que necesita banco (tensiones, consumo, señales, temperatura) se reporta como "no verificado en placa", con lo que falta medir.
 - Si `kicad-cli` no está instalado, se dice; no se da el ERC o el DRC por pasados.
 
+## Revisión de la placa
+- **`/hardware:revisar`** revisa la placa por riesgo con la ficha `Docs/placa.md` y deja un informe con dictamen. Se recomienda antes de fabricar; `/hardware:fabricar` no lo comprueba.
+- Lo que no se pudo verificar se dice y no cuenta como aprobado. **Evaluado no es certificado:** nunca se afirma que la placa cumple una norma ni que es conforme con CE, FCC, UL o IPC. Aprobarla es del responsable.
+- No se citan de memoria ediciones, cláusulas ni límites de una norma. Las ediciones consultadas están en el registro de ese comando.
+
 ## Fabricación
 - Las salidas de fabricación (Gerber, taladro, posiciones, BOM) se generan desde una versión con commit, y se anota esa versión.
 - Las reglas del fabricante se cargan como reglas de diseño del proyecto antes del DRC final.
