@@ -17,7 +17,7 @@
   - DRC: `kicad-cli pcb drc --schematic-parity --severity-all --exit-code-violations --format json -o drc.json <proyecto>.kicad_pcb`
   - Con `--exit-code-violations` salen con 0 si no hay violaciones y con 5 si hay alguna.
   - BOM: `kicad-cli sch export bom -o bom.csv <proyecto>.kicad_sch`, con `--fields` para incluir el MPN si el proyecto lo usa.
-- `--refill-zones` y `--save-board` existen solo desde KiCad 10. `--save-board` modifica el PCB: solo con OK.
+- `--refill-zones` y `--save-board` existen solo desde KiCad 10, y `--save-board` va siempre con `--refill-zones`. `--save-board` modifica el PCB: solo con OK.
 - Con `--severity-all` las advertencias también cuentan como violaciones (código 5).
 - Una violación excluida o aceptada se justifica por escrito (en el esquemático o en `Docs/`), no se silencia.
 - **ERC y DRC en verde no prueban que el circuito funcione.** Lo que necesita banco (tensiones, consumo, señales, temperatura) se reporta como "no verificado en placa", con lo que falta medir.

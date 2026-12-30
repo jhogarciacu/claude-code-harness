@@ -35,6 +35,8 @@ Si no marca ninguna, no ejecutes nada: pregunta si quería quitar todas las capa
 Muestra el resultado.
 
 ## 5. Preparar el proyecto (solo si faltan piezas)
+Si en el paso 4 cambiaron las capas, vuelve a ejecutar `ARNES estado`: lo que falta depende de ellas.
+
 Si `estado` dice **"Sin esqueleto de proyecto"**, pregunta (selección única) cómo seguir:
 - **Arranque guiado (/arnes:iniciar)** (recomendado): define con el usuario el Norte, el alcance y los requisitos, y crea el esqueleto lleno. Si lo elige, sigue el skill `iniciar` del arnés (la carpeta hermana `iniciar`) desde su paso 1.
 - **Plantillas vacías**: crea los archivos por llenar, como se explica abajo.
@@ -46,7 +48,7 @@ Si falta solo `CLAUDE.md` o `.gitignore`, o si eligió "Plantillas vacías", pre
 
 Si el usuario no da nombre, omite `--nombre` (se usa el de la carpeta). Si el proyecto quedó sin capas, usa `ninguna`.
 
-`preparar` **nunca sobrescribe**. Si informa líneas "Falta:" (secciones de capa en un `CLAUDE.md` que ya existía, o líneas del `.gitignore`), muéstraselas y pregunta si se agregan. Solo con su OK ejecuta `ARNES completar <capas activas>`.
+`preparar` **nunca sobrescribe**. Si `estado` (después de aplicar las capas) o `preparar` informan líneas "Falta:" (secciones de capa en un `CLAUDE.md` que ya existía, o líneas del `.gitignore`), muéstraselas y pregunta si se agregan. Solo con su OK ejecuta `ARNES completar <capas activas>`.
 
 ## 6. Cierre
 Termina con un resumen corto:

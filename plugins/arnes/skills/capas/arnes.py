@@ -265,8 +265,9 @@ def faltantes(proyecto: str, capas: list[str]) -> tuple[list[str], list[str]]:
         secciones = [c for c in capas if _titulo_seccion(c) not in actual]
     gitignore = os.path.join(proyecto, ".gitignore")
     if os.path.isfile(gitignore):
-        actuales = set(_leer_texto(gitignore).splitlines())
-        lineas = [linea for linea in lineas_gitignore(capas) if linea not in actuales]
+        # `fabricacion`, `/fabricacion/` y `fabricacion/` cubren lo mismo: no se propone una línea repetida.
+        actuales = {linea.strip().strip("/") for linea in _leer_texto(gitignore).splitlines()}
+        lineas = [linea for linea in lineas_gitignore(capas) if linea.strip("/") not in actuales]
     return secciones, lineas
 
 
@@ -395,6 +396,11 @@ def _imprimir_estado(proyecto: str, raiz: str) -> None:
         faltan.append("Docs/contexto.md")
     if faltan:
         print("Faltan en el proyecto: " + ", ".join(faltan))
+    secciones, lineas = faltantes(proyecto, activas)
+    for falta in [f"CLAUDE.md: sección «{_titulo_seccion(c)}»" for c in secciones] + [
+        f".gitignore: {x}" for x in lineas
+    ]:
+        print(f"Falta: {falta}")
     if "Docs" in faltan or "Docs/contexto.md" in faltan:
         print("Sin esqueleto de proyecto: ofrece /arnes:iniciar (arranque guiado) antes que las plantillas vacías.")
 

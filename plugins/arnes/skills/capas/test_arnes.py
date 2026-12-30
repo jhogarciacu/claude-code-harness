@@ -413,6 +413,35 @@ class PruebasCLI(Base):
         self.assertIn("Faltan en el proyecto: CLAUDE.md, .gitignore, Docs/contexto.md", salida)
         self.assertIn("/arnes:iniciar", salida)
 
+    def test_r05_estado_dice_que_lineas_faltan(self):
+        """S1-09: un proyecto preparado antes de que la plantilla cambiara."""
+        self.correr("aplicar", "hardware")
+        self.correr("preparar", "hardware", "--nombre", "placa")
+        self.assertNotIn("Falta:", self.correr("estado")[1])
+        gitignore = os.path.join(self.proyecto, ".gitignore")
+        with open(gitignore, encoding="utf-8") as f:
+            lineas = f.read().splitlines()
+        with open(gitignore, "w", encoding="utf-8") as f:
+            f.write("\n".join(x for x in lineas if x != "fabricacion/") + "\n")
+        with open(os.path.join(self.proyecto, "CLAUDE.md"), "w", encoding="utf-8") as f:
+            f.write("# Mío\n")
+        salida = self.correr("estado")[1]
+        self.assertEqual(
+            [x for x in salida.splitlines() if x.startswith("Falta:")],
+            ["Falta: CLAUDE.md: sección «## Revisión: hardware»", "Falta: .gitignore: fabricacion/"],
+        )
+        with open(gitignore, encoding="utf-8") as f:
+            self.assertNotIn("fabricacion", f.read())  # estado no escribe
+        self.correr("completar", "hardware")
+        self.assertNotIn("Falta:", self.correr("estado")[1])
+
+    def test_r05_una_linea_equivalente_no_falta(self):
+        for linea in ("fabricacion", "/fabricacion/", "fabricacion/  "):
+            with self.subTest(linea=linea):
+                with open(os.path.join(self.proyecto, ".gitignore"), "w", encoding="utf-8") as f:
+                    f.write(linea + "\n")
+                self.assertNotIn("fabricacion/", arnes.faltantes(self.proyecto, ["hardware"])[1])
+
     def test_error_sin_traceback(self):
         codigo, _, errores = self.correr("aplicar", "fpga")
         self.assertEqual(codigo, 1)
