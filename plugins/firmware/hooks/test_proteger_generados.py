@@ -205,6 +205,10 @@ class PruebasEntrada(unittest.TestCase):
             "no es json",
             "[1]",
             "null",
+            '{"tool_name": ["Edit"], "tool_input": {"file_path": "/p/sdkconfig"}}',
+            '{"tool_name": {"a": 1}, "tool_input": {"file_path": "/p/sdkconfig"}}',
+            '{"tool_name": "Edit", "tool_input": {"file_path": "/p/x\\u0000.c"}}',
+            '{"tool_name": "Edit", "tool_input": {"file_path": "/p/sdkconfig"}, "cwd": "/p\\u0000"}',
         ]:
             with self.subTest(entrada=entrada):
                 r = self.correr(entrada)

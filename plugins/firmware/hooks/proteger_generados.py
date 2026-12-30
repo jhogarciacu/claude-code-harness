@@ -124,14 +124,17 @@ def motivo_cubemx(ruta: str, herramienta: str, entrada: dict) -> str | None:
 
 
 def evaluar(herramienta: str, entrada: dict, base: str | None = None) -> str | None:
-    if herramienta not in HERRAMIENTAS or not isinstance(entrada, dict):
+    if not isinstance(herramienta, str) or herramienta not in HERRAMIENTAS or not isinstance(entrada, dict):
         return None
     ruta = entrada.get("notebook_path") if herramienta == "NotebookEdit" else entrada.get("file_path")
     if not isinstance(ruta, str) or not ruta:
         return None
-    motivo = motivo_por_ruta(ruta, base)
-    if motivo is None and herramienta != "NotebookEdit":
-        motivo = motivo_cubemx(ruta, herramienta, entrada)
+    try:
+        motivo = motivo_por_ruta(ruta, base)
+        if motivo is None and herramienta != "NotebookEdit":
+            motivo = motivo_cubemx(ruta, herramienta, entrada)
+    except ValueError:  # por ejemplo, un byte nulo en la ruta
+        return None
     return motivo
 
 
