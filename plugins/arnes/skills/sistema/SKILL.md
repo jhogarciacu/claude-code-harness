@@ -1,6 +1,6 @@
 ---
 name: sistema
-description: Activa el proyecto completo: las cinco capas del arnés (firmware, hardware, software, ia y sistema, que agrega el contrato entre capas). Proyecto completo: activa firmware, hardware, software e ia, y agrega el contrato entre capas. Úsalo cuando el usuario escriba /arnes:sistema o pida activar el proyecto completo del arnés.
+description: "Activa el proyecto completo: las cinco capas del arnés (firmware, hardware, software, ia y sistema, que agrega el contrato entre capas). Proyecto completo: activa firmware, hardware, software e ia, y agrega el contrato entre capas. Úsalo cuando el usuario escriba /arnes:sistema o pida activar el proyecto completo del arnés."
 ---
 
 # /arnes:sistema: activar el proyecto completo (las cinco capas)

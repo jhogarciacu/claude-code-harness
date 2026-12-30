@@ -12,6 +12,8 @@ necesita para no romperse en silencio:
 - el `name` del marketplace coincide con el de `plugin.json`, que tiene versión;
 - las `dependencies` apuntan a plugins de este mismo marketplace;
 - `hooks/hooks.json` es válido y los archivos que usa con `${CLAUDE_PLUGIN_ROOT}` existen;
+- cada carpeta de `skills/` tiene su `SKILL.md`, con `name` igual a la carpeta y `description`, y su
+  encabezado es YAML estricto (Claude Code acepta un `: ` sin comillas; otros lectores no);
 - no hay `CLAUDE.md` en la raíz de un plugin (Claude Code no lo carga);
 - `reglas.md` cabe en el contexto que inyecta un hook (Claude Code corta a 10 000 caracteres);
 - todas las copias de `hooks/anunciar.py` son idénticas a la del núcleo.
@@ -33,6 +35,11 @@ from pathlib import Path
 _VERSION = re.compile(r"^\d+\.\d+\.\d+([-+][0-9A-Za-z.-]+)?$")
 # `${CLAUDE_PLUGIN_ROOT}/x`, `"${CLAUDE_PLUGIN_ROOT}"/x` y `$CLAUDE_PLUGIN_ROOT/x`.
 _RUTA_EN_COMANDO = re.compile(r"\$\{?CLAUDE_PLUGIN_ROOT\}?\"?/([^\"'\s;|&()]+)")
+# Una línea `clave: valor` (o `clave:`) del encabezado de un SKILL.md.
+_CAMPO = re.compile(r"^([A-Za-z][\w-]*):(?:\s+(.*))?$")
+# Un valor sin comillas no puede llevar `: ` ni ` #`, terminar en `:` ni empezar con un indicador
+# (YAML 1.2.2, secciones 5.3 "Indicator Characters" y 7.3.3 "Plain Style").
+_YAML_AMBIGUO = re.compile(r":\s|:$|\s#|^[\[\]{},#&*!|>'%@`]|^[-?:](?:\s|$)")
 ANUNCIAR_CANONICO = os.path.join("plugins", "arnes", "hooks", "anunciar.py")
 # Claude Code guarda en un archivo lo que pase de 10 000 caracteres; se deja margen
 # para la línea de anuncio que agrega anunciar.py.
@@ -100,6 +107,53 @@ def _validar_dependencias(nombre: str, manifiesto: dict, marketplace: str, nombr
             errores.append(f"plugin `{nombre}`: depende de `{dep_nombre}`, que no está en el marketplace")
 
 
+def _leer_encabezado(texto: str) -> dict[str, str]:
+    """Encabezado de un SKILL.md. Lanza ValueError con el motivo si no es válido.
+
+    Acepta solo lo que usa el arnés, sin depender de una biblioteca de YAML: una línea `clave: valor` por
+    campo, con el valor simple o entre comillas dobles.
+    """
+    lineas = texto.splitlines()
+    if not lineas or lineas[0] != "---" or "---" not in lineas[1:]:
+        raise ValueError("falta el encabezado entre líneas `---`")
+    campos: dict[str, str] = {}
+    for linea in lineas[1 : lineas.index("---", 1)]:
+        campo = _CAMPO.match(linea)
+        if not campo:
+            raise ValueError(f"línea que no es `clave: valor`: {linea[:60]!r}")
+        clave, valor = campo[1], (campo[2] or "").strip()
+        if clave in campos:
+            raise ValueError(f"`{clave}` está repetido")
+        if valor.startswith('"'):
+            try:
+                valor = json.loads(valor)
+            except ValueError:
+                raise ValueError(f"`{clave}` tiene las comillas mal cerradas o un escape no válido") from None
+        elif _YAML_AMBIGUO.search(valor):
+            raise ValueError(f"`{clave}` debe ir entre comillas dobles: tiene caracteres especiales de YAML")
+        campos[clave] = valor
+    return campos
+
+
+def _validar_skills(carpeta: str, raiz: str, errores: list[str]) -> None:
+    for skill in sorted(glob.glob(os.path.join(carpeta, "skills", "*", ""))):
+        ruta = os.path.join(skill, "SKILL.md")
+        relativa = os.path.relpath(ruta, raiz)
+        try:
+            campos = _leer_encabezado(Path(ruta).read_text(encoding="utf-8"))
+        except OSError:
+            errores.append(f"{relativa}: no existe")
+            continue
+        except ValueError as error:  # incluye UnicodeDecodeError
+            errores.append(f"{relativa}: {error}")
+            continue
+        esperado = os.path.basename(os.path.normpath(skill))
+        if campos.get("name") != esperado:
+            errores.append(f"{relativa}: `name` debe ser `{esperado}`, como su carpeta")
+        if not campos.get("description", "").strip():
+            errores.append(f"{relativa}: falta `description`")
+
+
 def _validar_copias(raiz: str, errores: list[str]) -> None:
     canonico = os.path.join(raiz, ANUNCIAR_CANONICO)
     if not os.path.isfile(canonico):
@@ -152,6 +206,7 @@ def validar(raiz: str) -> list[str]:
         if os.path.isfile(reglas) and len(Path(reglas).read_text(encoding="utf-8", errors="replace")) > MAX_REGLAS:
             errores.append(f"plugin `{nombre}`: reglas.md pasa de {MAX_REGLAS} caracteres; Claude Code lo cortaría")
         _validar_hooks(carpeta, errores)
+        _validar_skills(carpeta, raiz, errores)
 
     for carpeta in sorted(glob.glob(os.path.join(raiz, "plugins", "*", ""))):
         if os.path.realpath(carpeta) not in registradas:

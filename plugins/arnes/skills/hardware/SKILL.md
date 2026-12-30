@@ -1,6 +1,6 @@
 ---
 name: hardware
-description: Activa la capa hardware del arnés en el proyecto actual, sin quitar las demás capas activas. Capa hardware: KiCad, ERC/DRC, BOM y límites eléctricos. Úsalo cuando el usuario escriba /arnes:hardware o pida activar la capa hardware del arnés.
+description: "Activa la capa hardware del arnés en el proyecto actual, sin quitar las demás capas activas. Capa hardware: KiCad, ERC/DRC, BOM y límites eléctricos. Úsalo cuando el usuario escriba /arnes:hardware o pida activar la capa hardware del arnés."
 ---
 
 # /arnes:hardware: activar la capa `hardware`

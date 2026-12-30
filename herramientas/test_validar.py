@@ -191,6 +191,52 @@ class PruebasValidar(unittest.TestCase):
         escribir(self.raiz, "plugins/firmware/hooks/anunciar.py", "print('b')\n")
         self.assertTrue(any("difiere" in e for e in validar(self.raiz)))
 
+    def skill(self, texto, carpeta="uno"):
+        repo_minimo(self.raiz)
+        escribir(self.raiz, f"plugins/arnes/skills/{carpeta}/SKILL.md", texto)
+        return validar(self.raiz)
+
+    def test_skill_valido(self):
+        for descripcion in ("Hace algo.", '"Capa uno: hace \\"algo\\" # y más"', "Usa a:b y c#d - e", "-x"):
+            with self.subTest(descripcion=descripcion):
+                self.assertEqual(self.skill(f"---\nname: uno\ndescription: {descripcion}\n---\n# Uno: x\n"), [])
+
+    def test_skill_con_campos_malos(self):
+        casos = {
+            "`name` debe ser `uno`": "---\nname: dos\ndescription: x\n---\n",
+            "falta `description`": "---\nname: uno\ndescription:\n---\n",
+            "`name` está repetido": "---\nname: dos\nname: uno\ndescription: x\n---\n",
+            "no es `clave: valor`": "---\nname: uno\ndescription: x\n  sigue\n---\n",
+            "comillas mal cerradas": '---\nname: uno\ndescription: "x\n---\n',
+        }
+        for mensaje, texto in casos.items():
+            with self.subTest(mensaje=mensaje):
+                errores = self.skill(texto)
+                self.assertEqual(len(errores), 1, errores)
+                self.assertIn(mensaje, errores[0])
+                self.assertIn("plugins/arnes/skills/uno/SKILL.md", errores[0])
+
+    def test_skill_sin_encabezado(self):
+        for texto in ("", "# Uno\n", "---\nname: uno\ndescription: x\n", "\n---\nname: uno\ndescription: x\n---\n"):
+            with self.subTest(texto=texto):
+                self.assertTrue(any("falta el encabezado" in e for e in self.skill(texto)))
+
+    def test_skill_con_yaml_que_pide_comillas(self):
+        for valor in ("Capa uno: hace algo", "termina en:", "algo #más", "[x]", "'x'", "*x", "- x", "`x`", "@x"):
+            with self.subTest(valor=valor):
+                errores = self.skill(f"---\nname: uno\ndescription: {valor}\n---\n")
+                self.assertTrue(any("comillas dobles" in e for e in errores), errores)
+
+    def test_skill_sin_archivo_o_sin_utf8(self):
+        repo_minimo(self.raiz)
+        os.makedirs(os.path.join(self.raiz, "plugins/arnes/skills/vacio"))
+        escribir(self.raiz, "plugins/arnes/skills/uno/SKILL.md", "")
+        with open(os.path.join(self.raiz, "plugins/arnes/skills/uno/SKILL.md"), "wb") as f:
+            f.write(b"---\nname: uno\ndescription: \xff\n---\n")
+        errores = validar(self.raiz)
+        self.assertEqual(len(errores), 2, errores)
+        self.assertTrue(any("vacio/SKILL.md: no existe" in e for e in errores))
+
 
 if __name__ == "__main__":
     unittest.main()

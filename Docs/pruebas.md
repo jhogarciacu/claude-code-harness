@@ -8,7 +8,7 @@
 |---|---|---|---|
 | Unitarias | Lógica de hooks y scripts (`unittest`, biblioteca estándar) | `./pruebas.sh` (descubre todo `test_*.py` en `herramientas/` y `plugins/`) | En cada cambio |
 | Lint y formato | Python del repo, con `ruff` 0.17.8 y las reglas de `ruff.toml` | Dentro de `./pruebas.sh`, con `uvx`. **Sin `uvx` sale en rojo**, no se salta. La primera vez necesita red | En cada cambio |
-| Estructura | Marketplace, manifiestos, hooks, copias de `anunciar.py` | `python3 herramientas/validar.py` (dentro de `./pruebas.sh`), `claude plugin validate .` y `claude plugin validate plugins/<plugin>` | En cada cambio de plugin |
+| Estructura | Marketplace, manifiestos, hooks, encabezado de los `SKILL.md`, copias de `anunciar.py` | `python3 herramientas/validar.py` (dentro de `./pruebas.sh`), `claude plugin validate .` y `claude plugin validate plugins/<plugin>` | En cada cambio de plugin |
 | Integración | Scripts con herramientas reales: `kicad-cli` 10 sobre copias de los demos de KiCad | Dentro de `./pruebas.sh` (`plugins/hardware/skills/fabricar`). **Sin `kicad-cli` 10 o sin los demos de KiCad, estas pruebas se saltan y `./pruebas.sh` igual sale en verde:** el informe tiene que decir si corrieron | En cada cambio de la capa `hardware` |
 | Sesión real | Claude Code cargando el arnés: anuncio de capas, hooks que piden confirmación, skills, agentes | `claude -p "…"` en carpetas de prueba del scratchpad, nunca en proyectos reales | Antes de cerrar cada tarea que toque comportamiento |
 | Aceptación | Uso interactivo en VSCode: selector de preguntas, flujo completo de un comando | Lo hace el responsable con los pasos que deja la tarea | Antes del merge, si la tarea lo pide |

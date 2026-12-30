@@ -1,6 +1,6 @@
 ---
 name: firmware
-description: Activa la capa firmware del arnés en el proyecto actual, sin quitar las demás capas activas. Capa firmware: reglas y revisión de firmware (datasheet, grabación segura, archivos generados). Úsalo cuando el usuario escriba /arnes:firmware o pida activar la capa firmware del arnés.
+description: "Activa la capa firmware del arnés en el proyecto actual, sin quitar las demás capas activas. Capa firmware: reglas y revisión de firmware (datasheet, grabación segura, archivos generados). Úsalo cuando el usuario escriba /arnes:firmware o pida activar la capa firmware del arnés."
 ---
 
 # /arnes:firmware: activar la capa `firmware`

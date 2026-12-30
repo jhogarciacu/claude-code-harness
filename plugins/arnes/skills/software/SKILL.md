@@ -1,6 +1,6 @@
 ---
 name: software
-description: Activa la capa software del arnés en el proyecto actual, sin quitar las demás capas activas. Capa software: optimización con medición, benchmarks y portabilidad. Úsalo cuando el usuario escriba /arnes:software o pida activar la capa software del arnés.
+description: "Activa la capa software del arnés en el proyecto actual, sin quitar las demás capas activas. Capa software: optimización con medición, benchmarks y portabilidad. Úsalo cuando el usuario escriba /arnes:software o pida activar la capa software del arnés."
 ---
 
 # /arnes:software: activar la capa `software`

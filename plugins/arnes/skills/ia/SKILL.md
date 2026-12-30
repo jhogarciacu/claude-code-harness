@@ -1,6 +1,6 @@
 ---
 name: ia
-description: Activa la capa ia del arnés en el proyecto actual, sin quitar las demás capas activas. Capa ia: seguridad MCP, evals, datasets y costos. Úsalo cuando el usuario escriba /arnes:ia o pida activar la capa ia del arnés.
+description: "Activa la capa ia del arnés en el proyecto actual, sin quitar las demás capas activas. Capa ia: seguridad MCP, evals, datasets y costos. Úsalo cuando el usuario escriba /arnes:ia o pida activar la capa ia del arnés."
 ---
 
 # /arnes:ia: activar la capa `ia`
