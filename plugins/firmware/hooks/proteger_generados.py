@@ -106,12 +106,8 @@ def _aplicar(texto: str, edicion: dict) -> str | None:
 
 def motivo_cubemx(ruta: str, herramienta: str, entrada: dict) -> str | None:
     """En archivos de CubeMX, pregunta solo si la edición cambia algo fuera de los bloques USER CODE."""
-    try:
-        with open(ruta, encoding="utf-8", errors="replace") as f:
-            texto = f.read()
-    except OSError:
-        return None  # archivo nuevo o ilegible: no es código de CubeMX existente
-    if "USER CODE BEGIN" not in texto:
+    texto = _texto_cubemx(ruta)
+    if texto is None:
         return None
     if herramienta == "Write":
         despues = entrada.get("content")
@@ -223,10 +219,10 @@ def escritos_por_bash(comando: str, cwd: str, profundidad: int = 0) -> list[str]
     segmento: list[str] = []
     en_redireccion = None
     for token in [*tokens, "\n"]:
-        if set(token) <= set(_PUNTUACION) and "<" not in token and ">" not in token or set(token) <= _SEPARADORES:
+        if token and set(token) <= _SEPARADORES:  # un argumento vacío (`sed -i ''`) no separa
             cwd = _cerrar_segmento(segmento, cwd, escritos, profundidad)
             segmento, en_redireccion = [], None
-        elif set(token) <= set(_PUNTUACION):
+        elif token and set(token) <= set(_PUNTUACION):
             en_redireccion = token
         else:
             texto = token.translate(_MOSTRAR)
@@ -261,7 +257,7 @@ def motivo_bash(comando: str, base: str | None, cwd: str) -> str | None:
             if base and not (_dentro(ruta, base) or _dentro(ruta, cwd)):
                 continue  # una copia fuera del proyecto, por ejemplo en /tmp
             motivo = motivo_por_ruta(ruta, base, con_build=False)
-            if motivo is None and _es_cubemx(ruta):
+            if motivo is None and _texto_cubemx(ruta) is not None:
                 motivo = (
                     f"`{os.path.basename(ruta)}` lo genera STM32CubeMX y por Bash no se puede comprobar que el cambio "
                     "quede dentro de los bloques USER CODE; con Edit sí"
@@ -278,12 +274,13 @@ def _dentro(ruta: str, carpeta: str) -> bool:
     return os.path.commonpath([os.path.realpath(ruta), real]) == real
 
 
-def _es_cubemx(ruta: str) -> bool:
+def _texto_cubemx(ruta: str) -> str | None:
     try:
         with open(ruta, encoding="utf-8", errors="replace") as f:
-            return "USER CODE BEGIN" in f.read()
+            texto = f.read()
     except OSError:
-        return False
+        return None
+    return texto if "USER CODE BEGIN" in texto else None
 
 
 def evaluar(herramienta: str, entrada: dict, base: str | None = None, cwd: str = "") -> str | None:

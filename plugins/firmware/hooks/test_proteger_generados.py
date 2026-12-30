@@ -186,6 +186,9 @@ class PruebasBash(unittest.TestCase):
     def test_r04_piden_confirmacion(self):
         for comando in [
             "sed -i s/a/b/ sdkconfig",
+            "sed -i '' s/a/b/ sdkconfig",
+            "cp '' x sdkconfig",
+            "echo a > sdkconfig ''",
             "sed -i.bak -e s/a/b/ -e s/c/d/ main/sdkconfig",
             "sed -Ei 's/a/b/' x.txt sdkconfig",
             "sed --in-place --expression=s/a/b/ sdkconfig",

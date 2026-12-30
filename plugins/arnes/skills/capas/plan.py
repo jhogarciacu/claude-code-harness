@@ -95,8 +95,11 @@ def limpiar_id(celda: str) -> str:
 
 
 def _leer(ruta: str) -> list[str]:
-    with open(ruta, encoding="utf-8", newline="") as f:
-        return f.read().splitlines(keepends=True)
+    try:
+        with open(ruta, encoding="utf-8", newline="") as f:
+            return f.read().splitlines(keepends=True)
+    except UnicodeDecodeError:
+        raise ErrorPlan(f"{ruta} no está en UTF-8") from None
 
 
 def filas(lineas: list[str], archivo: str, claves: tuple[str, ...] = ("ID",)) -> list[Fila]:
@@ -136,7 +139,7 @@ def _buscar(proyecto: str, archivo: str, tarea: str) -> list[Fila]:
     ruta = os.path.join(proyecto, archivo)
     if not os.path.isfile(ruta):
         return []
-    return [f for f in filas(_leer(ruta), archivo) if f.celdas and limpiar_id(f.celdas[0]) == tarea]
+    return [f for f in filas(_leer(ruta), archivo) if limpiar_id(f.celdas[0]) == tarea]
 
 
 def buscar(proyecto: str, tarea: str) -> Fila:

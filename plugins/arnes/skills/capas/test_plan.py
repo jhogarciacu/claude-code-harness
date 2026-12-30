@@ -169,7 +169,7 @@ class PruebasBuscar(Base):
             plan.buscar(self.proyecto, "T-1")
 
     def test_tabla_termina_en_la_primera_linea_que_no_es_fila(self):
-        self.escribir(plan.PLAN, PLAN.replace("| T-12 ", "\n| T-12 ", 1).replace("| [T-12]", "\n| [T-12]"))
+        self.escribir(plan.PLAN, PLAN.replace("| [T-12]", "\n| [T-12]"))
         with self.assertRaises(plan.ErrorPlan):
             plan.buscar(self.proyecto, "T-12")
 
@@ -277,6 +277,13 @@ class PruebasCambiarEstado(Base):
 
 
 class PruebasCLI(Base):
+    def test_plan_que_no_es_utf8(self):
+        with open(os.path.join(self.proyecto, plan.PLAN), "wb") as f:
+            f.write("| ñ |".encode("latin-1"))
+        codigo, salida, errores = self.correr("T-1")
+        self.assertEqual((codigo, salida), (1, ""))
+        self.assertIn("no está en UTF-8", errores)
+
     def correr(self, *args):
         salida, errores = io.StringIO(), io.StringIO()
         with (

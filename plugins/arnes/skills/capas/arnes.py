@@ -275,6 +275,11 @@ def faltantes(proyecto: str, capas: list[str]) -> tuple[list[str], list[str]]:
     return secciones, lineas
 
 
+def _describir(secciones: list[str], lineas: list[str]) -> list[str]:
+    """Lo que devuelve `faltantes`, en el texto que ve el usuario."""
+    return [f"CLAUDE.md: sección «{_titulo_seccion(c)}»" for c in secciones] + [f".gitignore: {x}" for x in lineas]
+
+
 def _texto_capas(capas: list[str]) -> str:
     return _lista(capas) if capas else "solo el núcleo"
 
@@ -346,9 +351,7 @@ def _crear_esqueleto(
         crear(os.path.join("Docs", doc), _llenar("docs", doc, valores=valores))
     crear(".gitignore", "\n".join(lineas_gitignore(capas)) + "\n")
 
-    secciones_faltan, lineas_faltan = faltantes(proyecto, capas)
-    informe["faltan"] += [f"CLAUDE.md: sección «{_titulo_seccion(c)}»" for c in secciones_faltan]
-    informe["faltan"] += [f".gitignore: {linea}" for linea in lineas_faltan]
+    informe["faltan"] += _describir(*faltantes(proyecto, capas))
     return informe
 
 
@@ -366,10 +369,10 @@ def completar(proyecto: str, capas: list[str]) -> list[str]:
     try:
         if secciones:
             _agregar_al_final(os.path.join(proyecto, "CLAUDE.md"), "\n" + "\n".join(seccion(c) for c in secciones))
-            agregado += [f"CLAUDE.md: sección «{_titulo_seccion(c)}»" for c in secciones]
+            agregado += _describir(secciones, [])
         if lineas:
             _agregar_al_final(os.path.join(proyecto, ".gitignore"), "\n".join(lineas) + "\n")
-            agregado += [f".gitignore: {linea}" for linea in lineas]
+            agregado += _describir([], lineas)
     except OSError as error:
         raise ErrorArnes(
             f"no se pudo completar ({error.strerror}). Ya se agregó: {', '.join(agregado) or 'nada'}"
@@ -402,10 +405,7 @@ def _imprimir_estado(proyecto: str, raiz: str) -> None:
         faltan += ["Docs/contexto.md"] if "Docs/contexto.md" in faltan_docs else faltan_docs
     if faltan:
         print("Faltan en el proyecto: " + ", ".join(faltan))
-    secciones, lineas = faltantes(proyecto, activas)
-    for falta in [f"CLAUDE.md: sección «{_titulo_seccion(c)}»" for c in secciones] + [
-        f".gitignore: {x}" for x in lineas
-    ]:
+    for falta in _describir(*faltantes(proyecto, activas)):
         print(f"Falta: {falta}")
     if "Docs" in faltan or "Docs/contexto.md" in faltan:
         print("Sin esqueleto de proyecto: ofrece /arnes:iniciar (arranque guiado) antes que las plantillas vacías.")

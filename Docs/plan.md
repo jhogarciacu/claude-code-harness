@@ -12,7 +12,7 @@
 | F-1 | Núcleo y capas de bajo nivel: capas por proyecto, protección del hardware, `firmware` y `hardware` completas | A-01 a A-05 y A-10 fusionadas en `main` | R-01 a R-04, R-08 a R-12 | Terminada (PR #4). A-16 (saneamiento) y A-17 (estándar de PCB) son posteriores, fuera del hito |
 | F-2 | Esqueleto de proyecto: todo proyecto (y el propio arnés) arranca con contexto, requisitos, plan y pruebas | A-11 y A-13 fusionadas; el arnés usa su propio esqueleto | R-05 a R-07 | En curso |
 | F-3 | Piloto y capas restantes: `software`, `ia` y `sistema` salen de un proyecto real | Piloto (A-12) cerrado y A-06 a A-08 terminadas | R-13, E-01 | En curso: A-06 adelantada (2026-12-04) |
-| F-4 | Robustez: lo que salga de las propuestas aprobadas (modo automático, lint, instalación estable, evals) | Se define al aprobar las propuestas | R-02, R-09, R-14 | Sin tareas todavía |
+| F-4 | Robustez: lo que salga de las propuestas aprobadas (modo automático, lint, instalación estable, evals) | Se define al aprobar las propuestas | R-02, R-09, R-14 | En curso: lint, instalación estable y modo automático, en S-1. Faltan las evals |
 
 ## Tareas
 | ID | Tarea | Fase | Requisito | Estado |
@@ -29,8 +29,9 @@
 | A-11 | [Esqueleto de proyecto y arranque guiado (`/arnes:iniciar`) y agente probador](tareas.md#a-11) | F-2 | R-05, R-06, R-07 | Terminada (PR #4) |
 | A-12 | [Proyecto piloto de punta a punta (monitor ambiental)](tareas.md#a-12) | F-3 | R-13 | Plan escrito, falta aprobarlo |
 | A-13 | [Documentación del arnés con su propio esqueleto](tareas.md#a-13) | F-2 | R-05, R-06 | Terminada (PR #5) |
-| A-14 | [Ecosistema: núcleo con cuatro pilares, investigación, trazabilidad y mapa de capas](tareas.md#a-14) | F-2 | R-03, R-05, R-06, R-13 | Aprobada (2026-12-09). Se construye en S-1 |
+| A-14 | [Ecosistema: núcleo con cuatro pilares, investigación, trazabilidad y mapa de capas](tareas.md#a-14) | F-2 | R-03, R-05, R-06, R-13 | Hecha en S-1, falta el merge |
 | S-1 | [Sprint "núcleo listo para el piloto": A-14 y las propuestas que no dependen del piloto, en 17 ítems ordenados](tareas.md#s-1) | F-2, F-4 | Ver el sprint | En curso (aprobado el 2026-12-09) |
+| A-15 | [Capa `automatizacion`: PLC, SCADA y HMI](tareas.md#a-14) | F-3 | R-13 | Sin aprobar: espera un proyecto real de PLC |
 | A-16 | [Saneamiento: `main` en verde y el plan al día](tareas.md#a-16) | F-1 | R-08, R-12 | Terminada (PR #6) |
 | A-17 | [Estándar de diseño y fabricación de PCB en la capa `hardware`](tareas.md#a-17): A-17a paquete de fabricación, A-17b criterio de revisión | F-1 | R-03, R-08 | Terminada (PR #7) |
 

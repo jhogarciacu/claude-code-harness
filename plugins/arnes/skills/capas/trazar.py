@@ -20,7 +20,7 @@ from __future__ import annotations
 
 import os
 import re
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 import plan
 
@@ -41,9 +41,9 @@ _VACIAS = {"", "...", "…", "—", "-"}
 
 @dataclass
 class Informe:
-    rotos: dict[str, list[str]] = field(default_factory=dict)  # ID citado sin definir → «archivo:línea»
-    sin_prueba: list[str] = field(default_factory=list)
-    requisitos: int = 0
+    rotos: dict[str, list[str]]  # ID citado sin definir → «archivo:línea»
+    sin_prueba: list[str]
+    requisitos: int
 
 
 def _documentos(proyecto: str) -> list[str]:
@@ -67,7 +67,7 @@ def _leer(proyecto: str, relativa: str) -> list[str]:
 
 
 def _definidos(relativa: str, lineas: list[str]) -> set[str]:
-    celdas = [plan.limpiar_id(f.celdas[0]) for f in plan.filas(lineas, relativa, ("ID", "Fase")) if f.celdas]
+    celdas = [plan.limpiar_id(f.celdas[0]) for f in plan.filas(lineas, relativa, ("ID", "Fase"))]
     ids = {m.group() for celda in celdas if (m := _CITA.match(celda))}  # «F-0» y también «F-0: Banco»
     patrones = [_TITULO] + ([_DECISION] if relativa == DECISIONES else [])
     return ids | {m.group(1) for linea in lineas for p in patrones if (m := p.match(linea))}
@@ -84,12 +84,12 @@ def trazar(proyecto: str) -> Informe:
         raise plan.ErrorPlan(f"no hay {REQUISITOS} en este proyecto; arráncalo con /arnes:iniciar")
     documentos = {r: _leer(proyecto, r) for r in _documentos(proyecto)}
     definidos = set().union(*(_definidos(r, lineas) for r, lineas in documentos.items()))
-    informe = Informe()
+    rotos: dict[str, list[str]] = {}
     for relativa, lineas in documentos.items():
         for n, linea in enumerate(lineas, 1):
             for cita in dict.fromkeys(_citados(linea)):
                 if cita not in definidos and cita.rstrip("abcdefghijklmnopqrstuvwxyz") not in definidos:
-                    informe.rotos.setdefault(cita, []).append(f"{relativa}:{n}")
+                    rotos.setdefault(cita, []).append(f"{relativa}:{n}")
     probados = {
         cita
         for f in plan.filas(documentos.get(PRUEBAS, []), PRUEBAS, ("Requisito",))
@@ -98,6 +98,4 @@ def trazar(proyecto: str) -> Informe:
     }
     requisitos = [plan.limpiar_id(f.celdas[0]) for f in plan.filas(documentos[REQUISITOS], REQUISITOS)]
     requisitos = [r for r in requisitos if re.fullmatch(_ID, r)]
-    informe.requisitos = len(requisitos)
-    informe.sin_prueba = [r for r in requisitos if r not in probados]
-    return informe
+    return Informe(rotos, [r for r in requisitos if r not in probados], len(requisitos))
